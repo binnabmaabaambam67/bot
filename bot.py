@@ -150,7 +150,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "btn_promo":            {"ru": "🎟 Ввести промокод",    "en": "🎟 Enter promo code"},
     # ── магазин ───────────────────────────────────────────────────────────
     "shop_empty":    {"ru": "📭 В магазине пока пусто. Либо же вы все раскупили!", "en": "📭 The shop is empty. Maybe you bought everything!"},
-    "shop_title":    {"ru": "🛍 <b>Доступные фулы:</b>\n<i>(Нажми на нужный, чтобы посмотреть описание)</i>", "en": "🛍 <b>Available items:</b>\n<i>(Tap one to see description)</i>"},
+    "shop_title":    {"ru": "Доступные фулы:\nВыберите любой товар чтоб посмотреть фулл", "en": "Available items:\nSelect any item to see the full"},
     "shop_first_buy":{"ru": "🔥 {title}", "en": "🔥 {title}"},
     "shop_item":     {"ru": "📁 {title}", "en": "📁 {title}"},
     "shop_desc_price_first": {"ru": "💰 Цена: <s>{price}</s> → <b>{final} токенов</b> (скидка 80%!)", "en": "💰 Price: <s>{price}</s> → <b>{final} tokens</b> (80% off!)"},
@@ -5227,8 +5227,9 @@ async def ex_new_link(message: Message, state: FSMContext):
 
 
 async def ex_render_list(event, user_id: int, page: int):
+  lang = await get_lang(user_id)
   q = EX_SEARCH.get(user_id)
-  # Список открытых обменов — завершённые вынесены в отдельную вкладку ex:done
+  # Только открытые — завершённые в отдельной вкладке ex:done
   where = "status = 'open'"
   args = []
   if q:
@@ -5239,43 +5240,37 @@ async def ex_render_list(event, user_id: int, page: int):
       for w in q.lower().split()[:3]:
         where += " AND search LIKE ?"
         args.append(f"%{w}%")
-  total = (
-      await ex_one(f"SELECT COUNT(*) n FROM ex_offers WHERE {where}", args)
-  )["n"]
+  total = (await ex_one(f"SELECT COUNT(*) n FROM ex_offers WHERE {where}", args))["n"]
   pages = max(1, -(-total // EX_PAGE_SIZE))
   page = max(0, min(page, pages - 1))
   rows = await ex_all(
       f"SELECT * FROM ex_offers WHERE {where} ORDER BY id DESC LIMIT ? OFFSET ?",
       args + [EX_PAGE_SIZE, page * EX_PAGE_SIZE],
   )
-  head = "📋 <b>Открытые обмены</b>" if not admin else "📋 <b>Обмены (админ)</b>"
+  open_word = "Открытые обмены" if lang == "ru" else "Open exchanges"
+  head = f"📋 <b>{open_word}</b>"
   if q:
-    head += f"\n🔍 Поиск: <i>{esc(q)}</i>"
-  head += f"\nНайдено: {total} · стр. {page + 1}/{pages}"
+    head += f"\n🔍 {esc(q)}"
+  head += f"\n{total} · {page + 1}/{pages}"
   if not rows:
-    head += "\n\nПока пусто."
+    head += "\n\n" + ("Пока пусто." if lang == "ru" else "Empty for now.")
   buttons = [
-      [
-          (
-              f"{'✅ ' if r['status'] == 'taken' else ''}#{r['id']}"
-              f" {r['give']} → {r['want']}"
-          )[:60],
-          f"ex:view:{r['id']}",
-      ]
+      [(f"#{r['id']} {r['give']} → {r['want']}"[:60], f"ex:view:{r['id']}")]
       for r in rows
   ]
-  buttons = [[(t, d)] for t, d in buttons]
   nav = []
   if page > 0:
     nav.append(("⬅️", f"ex:list:{page - 1}"))
   nav.append((f"{page + 1}/{pages}", "ex:noop"))
   if page < pages - 1:
     nav.append(("➡️", f"ex:list:{page + 1}"))
-  _list_lang = await get_lang(user_id) if hasattr(get_lang, '__call__') else "ru"
-  _list_lang = "ru"  # fallback; будет перезаписан ниже
   buttons.append(nav)
-  buttons.append([("🔍 Поиск", "ex:search"), ("🧹 Сбросить", "ex:all")])
-  buttons.append([("✅ Завершённые", "ex:done"), ("⬅️ В обмены", "ex:menu")])
+  search_word = "🔍 Поиск" if lang == "ru" else "🔍 Search"
+  reset_word  = "🧹 Сбросить" if lang == "ru" else "🧹 Reset"
+  done_word   = t("ex_tab_done", lang)
+  back_word   = t("ex_btn_back", lang)
+  buttons.append([(search_word, "ex:search"), (reset_word, "ex:all")])
+  buttons.append([(done_word, "ex:done"), (back_word, "ex:menu")])
   await ex_show(event, head, ex_kb(buttons))
 
 
