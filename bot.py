@@ -314,6 +314,56 @@ STRINGS: dict[str, dict[str, str]] = {
     "sub_btn_premium":   {"ru": "👑 Премиум-подписка",   "en": "👑 Premium subscription"},
     "sub_btn_unique":    {"ru": "💎 Уникальная подписка", "en": "💎 Unique subscription"},
     "sub_btn_back":      {"ru": "⬅️ Назад",              "en": "⬅️ Back"},
+    "sub_btn_buybot":    {"ru": "🤖 Купить бота",         "en": "🤖 Buy the bot"},
+    "sub_buybot_text":   {
+        "ru": (
+            "🤖 <b>Купить бота</b>\n\n"
+            "При покупке данного товара вам создатель канала @iiris_cnn_bot создаёт"
+            " в точь в точь бота как и @ygolokbomja_bot.\n\n"
+            "<b>Какие будут у вас права?</b>\n"
+            "• У вас будут все фулы.\n"
+            "• Админ панель.\n"
+            "• Добавлять любой контент в магазин.\n"
+            "• Написать всем пользователям.\n"
+            "• Выдавать токены, подписки, ауры.\n\n"
+            "💰 <b>Стоимость: 1000 Звёзд</b>\n\n"
+            "━━━ Дополнительные услуги (за доплату) ━━━\n"
+            "<i>Доплаты действуют только 1 месяц.\n"
+            "После месяца нужно доплачивать 70% от суммы.\n"
+            "(т.е. вместо 500 ⭐ → 350 ⭐)</i>\n\n"
+            "🔄 <b>Автоматические обновления</b>\n"
+            "(Если в этом боте происходят обновления — в вашем боте будут"
+            " те же самые обновления.)\n"
+            "→ <b>500 Звёзд</b>\n\n"
+            "✏️ <b>Добавление по вашим запросам</b>\n"
+            "(Мы добавляем функции в вашего бота по вашим пожеланиям.)\n"
+            "→ <b>250 Звёзд</b>\n\n"
+            "📩 Для покупки пишите: @ucu52"
+        ),
+        "en": (
+            "🤖 <b>Buy the bot</b>\n\n"
+            "Upon purchase, the creator of @iiris_cnn_bot will create a bot identical"
+            " to @ygolokbomja_bot for you.\n\n"
+            "<b>What rights will you have?</b>\n"
+            "• All items (fulls).\n"
+            "• Admin panel.\n"
+            "• Add any content to the shop.\n"
+            "• Message all users.\n"
+            "• Issue tokens, subscriptions, auras.\n\n"
+            "💰 <b>Price: 1000 Stars</b>\n\n"
+            "━━━ Additional services (extra fee) ━━━\n"
+            "<i>Extra fees are valid for 1 month only.\n"
+            "After 1 month renewal is 70% of the original price.\n"
+            "(i.e. instead of 500 ⭐ → 350 ⭐)</i>\n\n"
+            "🔄 <b>Automatic updates</b>\n"
+            "(When this bot gets updates, your bot gets the same ones.)\n"
+            "→ <b>500 Stars</b>\n\n"
+            "✏️ <b>Custom additions on request</b>\n"
+            "(We add features to your bot based on your wishes.)\n"
+            "→ <b>250 Stars</b>\n\n"
+            "📩 To purchase, contact: @ucu52"
+        ),
+    },
     "sub_prem_text":     {"ru": "👑 <b>Премиум-подписка на 1 МЕСЯЦ (30 дней)</b>\n\n<b>Преимущества:</b>\n• Покупай АБСОЛЮТНО ЛЮБЫЕ фулы бесплатно в обычном магазине!\n\n💳 <b>Способ 1:</b> Заплатить 50 Звёзд\n(любым подарком на профиль @ucu52)\n\n📸 <b>Способ 2 (за 100 фото):</b> Кинуть 100 фото в комментарии в тт\nПодробнее: https://t.me/JmcDeveloper/18\n\n<i>Если была хотя бы одна дублированная фото — подписка не выдаётся.</i>\nГотово? Отправляй сюда: https://t.me/JmcDeveloper?direct\n<b>(И СРАЗУ ГОВОРИТЕ ЧТО ДЛЯ ПРЕМИУМ ПОДПИСКИ)</b>", "en": "👑 <b>Premium subscription for 1 MONTH (30 days)</b>\n\n<b>Benefits:</b>\n• Buy ANY items for free in the regular shop!\n\n💳 <b>Option 1:</b> Pay 50 Stars\n(any gift to @ucu52)\n\n📸 <b>Option 2 (100 photos):</b> Post 100 photos in TT comments\nDetails: https://t.me/JmcDeveloper/18\n\n<i>If even one photo is a duplicate — subscription is not granted.</i>\nDone? Send here: https://t.me/JmcDeveloper?direct\n<b>(MENTION IT'S FOR PREMIUM SUBSCRIPTION)</b>"},
     "sub_unique_text":   {"ru": "💎 <b>Уникальная подписка на 1 МЕСЯЦ (30 дней)</b>\n\n<b>Преимущества:</b>\n• Покупай любые товары в 💎 Уникальном магазине бесплатно!\n• <i>Работает только для товаров без метки «только за токены».</i>\n\n💳 <b>Как купить:</b> Заплатить 100 Звёзд\n(любым подарком на профиль @ucu52)", "en": "💎 <b>Unique subscription for 1 MONTH (30 days)</b>\n\n<b>Benefits:</b>\n• Get any items in 💎 Unique Shop for free!\n• <i>Works only for items without the «tokens only» tag.</i>\n\n💳 <b>How to buy:</b> Pay 100 Stars\n(any gift to @ucu52)"},
     "sub_btn_buy_stars_50":  {"ru": "⭐ Отправить Подарок 50 Stars",  "en": "⭐ Send Gift 50 Stars"},
@@ -349,6 +399,41 @@ async def get_lang(user_id: int) -> str:
     ) as cur:
       row = await cur.fetchone()
   return (row[0] if row and row[0] in ("ru", "en") else "ru")
+
+
+async def get_setting(key: str, default: str = "") -> str:
+  async with connect() as db:
+    async with db.execute(
+        "SELECT value FROM bot_settings WHERE key = ?", (key,)
+    ) as cur:
+      row = await cur.fetchone()
+  return row[0] if row else default
+
+
+async def set_setting(key: str, value: str) -> None:
+  async with connect() as db:
+    await db.execute(
+        "INSERT INTO bot_settings (key, value) VALUES (?, ?)"
+        " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (key, value),
+    )
+    await db.commit()
+
+
+async def stats_add(column: str, amount: int = 1) -> None:
+  """Увеличивает счётчик выданного в admin_stats."""
+  if column not in ("given_tokens", "given_ytokens", "given_ftokens",
+                    "given_premium", "given_upremium"):
+    return
+  async with connect() as db:
+    await db.execute(
+        "INSERT INTO admin_stats (id) VALUES (1) ON CONFLICT(id) DO NOTHING"
+    )
+    await db.execute(
+        f"UPDATE admin_stats SET {column} = COALESCE({column}, 0) + ? WHERE id = 1",
+        (amount,),
+    )
+    await db.commit()
 
 
 def localize(ru_val, en_val, lang: str) -> str:
@@ -488,7 +573,8 @@ async def init_db():
             u_premium INTEGER DEFAULT 0,
             u_premium_expires TEXT DEFAULT NULL,
             lang TEXT DEFAULT 'ru',
-            auto_lottery INTEGER DEFAULT 0
+            auto_lottery INTEGER DEFAULT 0,
+            notify_promo INTEGER DEFAULT 1
         );
     """
     )
@@ -619,6 +705,26 @@ async def init_db():
         );
     """
     )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS bot_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT
+        );
+    """
+    )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS admin_stats (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            given_tokens INTEGER DEFAULT 0,
+            given_ytokens INTEGER DEFAULT 0,
+            given_ftokens INTEGER DEFAULT 0,
+            given_premium INTEGER DEFAULT 0,
+            given_upremium INTEGER DEFAULT 0
+        );
+    """
+    )
 
     # Миграция: добавляем недостающие колонки в таблицы старой базы
     migrations = {
@@ -649,6 +755,7 @@ async def init_db():
             "u_premium_expires": "TEXT DEFAULT NULL",
             "lang": "TEXT DEFAULT 'ru'",
             "auto_lottery": "INTEGER DEFAULT 0",
+            "notify_promo": "INTEGER DEFAULT 1",
         },
         "ex_offers": {
             "verified": "INTEGER DEFAULT 0",
@@ -1132,14 +1239,17 @@ async def _add_balance(target_id: int, column: str, amount: int) -> None:
 
 async def grant_tokens(target_id: int, amount: int) -> None:
   await _add_balance(target_id, "tokens", amount)
+  await stats_add("given_tokens", amount)
 
 
 async def grant_y_tokens(target_id: int, amount: int) -> None:
   await _add_balance(target_id, "y_tokens", amount)
+  await stats_add("given_ytokens", amount)
 
 
 async def grant_full_tokens(target_id: int, amount: int) -> None:
   await _add_balance(target_id, "full_tokens", amount)
+  await stats_add("given_ftokens", amount)
 
 
 def premium_active(is_prem, expires_str) -> bool:
@@ -1175,6 +1285,7 @@ async def grant_premium(target_id: int, days: int) -> datetime.datetime:
   async with connect() as db:
     new_expire = await apply_premium(db, target_id, days)
     await db.commit()
+  await stats_add("given_premium", 1)
   return new_expire
 
 
@@ -1206,6 +1317,7 @@ async def grant_u_premium(target_id: int, days: int) -> datetime.datetime:
         (new_expire.strftime(DT_FORMAT), target_id),
     )
     await db.commit()
+  await stats_add("given_upremium", 1)
   return new_expire
 
 
@@ -1957,6 +2069,158 @@ async def uref_remove(target_id: int, count):
   return removed, taken, balance
 
 
+@router.message(Command("people"))
+async def cmd_people(message: Message):
+  if await deny(message):
+    return
+  now = datetime.datetime.now().strftime(DT_FORMAT)
+  async with connect() as db:
+    async with db.execute("SELECT COUNT(*) FROM users") as c:
+      total_users = (await c.fetchone())[0]
+    async with db.execute(
+        "SELECT COUNT(*) FROM users WHERE banned_until IS NOT NULL"
+        " AND banned_until > ?", (now,)
+    ) as c:
+      banned = (await c.fetchone())[0]
+    async with db.execute(
+        "SELECT COUNT(*) FROM users WHERE is_premium = 1"
+        " AND (premium_expires IS NULL OR premium_expires > ?)", (now,)
+    ) as c:
+      prem_count = (await c.fetchone())[0]
+    async with db.execute(
+        "SELECT COUNT(*) FROM users WHERE u_premium = 1"
+        " AND (u_premium_expires IS NULL OR u_premium_expires > ?)", (now,)
+    ) as c:
+      uprem_count = (await c.fetchone())[0]
+    async with db.execute(
+        "SELECT COALESCE(SUM(tokens),0) FROM users"
+    ) as c:
+      total_tokens = (await c.fetchone())[0]
+    async with db.execute(
+        "SELECT user_id, tokens FROM users WHERE tokens > 0"
+        " ORDER BY tokens DESC LIMIT 5"
+    ) as c:
+      top5 = await c.fetchall()
+    # Admin stats
+    async with db.execute(
+        "SELECT given_tokens, given_ytokens, given_ftokens,"
+        " given_premium, given_upremium FROM admin_stats WHERE id = 1"
+    ) as c:
+      st = await c.fetchone()
+  g_tok, g_y, g_f, g_p, g_up = st if st else (0, 0, 0, 0, 0)
+  top_lines = "\n".join(
+      f"  {i+1}. <code>{uid}</code> — <b>{tok}</b> токенов"
+      for i, (uid, tok) in enumerate(top5)
+  ) or "  —"
+  await message.answer(
+      "👥 <b>Статистика бота</b>\n\n"
+      f"👤 Всего пользователей: <b>{total_users}</b>\n"
+      f"🚫 Заблокировано (забанены): <b>{banned}</b>\n"
+      f"👑 Премиум подписок: <b>{prem_count}</b>\n"
+      f"💎 Уникальных подписок: <b>{uprem_count}</b>\n"
+      f"🪙 Всего токенов у всех: <b>{total_tokens}</b>\n\n"
+      "🏆 <b>Топ-5 по токенам:</b>\n" + top_lines + "\n\n"
+      "📊 <b>Выдано администратором:</b>\n"
+      f"  🪙 Токенов: <b>{g_tok}</b>\n"
+      f"  💎 Уникальных токенов: <b>{g_y}</b>\n"
+      f"  📦 Фулловых токенов: <b>{g_f}</b>\n"
+      f"  👑 Премиум подписок: <b>{g_p}</b>\n"
+      f"  💎 Уникальных подписок: <b>{g_up}</b>"
+  )
+
+
+# Глобальная переменная для настройки бэкапа
+_backup_interval_seconds = 300  # по умолчанию 5 минут
+_backup_enabled = True
+
+
+@router.message(Command("bekap"))
+async def cmd_bekap(message: Message, command: CommandObject):
+  global _backup_interval_seconds, _backup_enabled
+  if await deny(message):
+    return
+  raw = (command.args or "").strip().lower()
+  if not raw:
+    _backup_enabled = True
+    await set_setting("backup_enabled", "1")
+    interval = int(await get_setting("backup_interval", "300"))
+    mins = interval // 60
+    await message.answer(f"✅ Авто-бэкап включён. Интервал: каждые {mins} мин.")
+    return
+  # Парсим: 5m, 1h, 1d
+  num_str = raw[:-1]
+  unit = raw[-1]
+  if not num_str.isdigit() or unit not in ("m", "h", "d"):
+    await message.answer(
+        "ℹ️ Использование:\n"
+        "<code>/bekap</code> — включить с текущим интервалом\n"
+        "<code>/bekap 5m</code> — каждые 5 минут\n"
+        "<code>/bekap 1h</code> — каждый час\n"
+        "<code>/bekap 1d</code> — раз в день"
+    )
+    return
+  n = int(num_str)
+  if unit == "m":
+    secs = n * 60
+    label = f"{n} мин."
+  elif unit == "h":
+    secs = n * 3600
+    label = f"{n} ч."
+  else:
+    secs = n * 86400
+    label = f"{n} дн."
+  if secs < 60:
+    await message.answer("❌ Минимальный интервал — 1 минута.")
+    return
+  _backup_interval_seconds = secs
+  _backup_enabled = True
+  await set_setting("backup_interval", str(secs))
+  await set_setting("backup_enabled", "1")
+  await message.answer(f"✅ Авто-бэкап включён. Интервал: каждые {label}")
+
+
+@router.message(Command("unbekap"))
+async def cmd_unbekap(message: Message):
+  global _backup_enabled
+  if await deny(message):
+    return
+  _backup_enabled = False
+  await set_setting("backup_enabled", "0")
+  await message.answer("✅ Авто-бэкап отключён.")
+
+
+@router.message(Command("onpromocode"))
+async def cmd_onpromocode(message: Message):
+  user_id = message.from_user.id
+  async with connect() as db:
+    await ensure_user(db, user_id)
+    await db.execute(
+        "UPDATE users SET notify_promo = 1 WHERE user_id = ?", (user_id,)
+    )
+    await db.commit()
+  lang = await get_lang(user_id)
+  txt_msg = ("✅ Уведомления о новых промокодах включены."
+             if lang == "ru" else
+             "✅ Promo code notifications enabled.")
+  await message.answer(txt_msg)
+
+
+@router.message(Command("unpromocode"))
+async def cmd_unpromocode(message: Message):
+  user_id = message.from_user.id
+  async with connect() as db:
+    await ensure_user(db, user_id)
+    await db.execute(
+        "UPDATE users SET notify_promo = 0 WHERE user_id = ?", (user_id,)
+    )
+    await db.commit()
+  lang = await get_lang(user_id)
+  txt_msg = ("✅ Уведомления о новых промокодах отключены."
+             if lang == "ru" else
+             "✅ Promo code notifications disabled.")
+  await message.answer(txt_msg)
+
+
 @router.message(Command("info"))
 async def cmd_info(message: Message):
   if await deny(message):
@@ -2348,11 +2612,13 @@ async def show_specific_top(callback: CallbackQuery):
       unit = t("top_unit_rl", lang)
 
   user_word = "Пользователь" if lang == "ru" else "User"
-  items = [
-      f"{i}. {user_word} <code>{r[0]}</code>{' 👑' if r[1] == 1 else ''} —"
-      f" <b>{r[2]}</b> {unit}"
-      for i, r in enumerate(rows, 1)
-  ]
+  is_admin = callback.from_user.id == ADMIN_ID
+  items = []
+  for i, r in enumerate(rows, 1):
+    uid_str = f"<code>{r[0]}</code>" if is_admin else f"<code>***{str(r[0])[-3:]}</code>"
+    items.append(
+        f"{i}. {user_word} {uid_str}{' 👑' if r[1] == 1 else ''} — <b>{r[2]}</b> {unit}"
+    )
   delta = next_reset - datetime.datetime.now()
   if delta.total_seconds() > 0:
     timer_text = t("top_reset_timer", lang, d=delta.days, h=delta.seconds // 3600)
@@ -2421,6 +2687,23 @@ async def sub_unique_cb(callback: CallbackQuery):
   await callback.answer()
 
 
+@router.callback_query(F.data == "sub_buybot")
+async def sub_buybot_cb(callback: CallbackQuery):
+  lang = await get_lang(callback.from_user.id)
+  kb = InlineKeyboardMarkup(
+      inline_keyboard=[
+          [InlineKeyboardButton(text="📩 @ucu52", url="https://t.me/ucu52")],
+          [InlineKeyboardButton(text=t("sub_btn_back", lang), callback_data="sub_back")],
+      ]
+  )
+  text = t("sub_buybot_text", lang)
+  try:
+    await callback.message.edit_text(text, reply_markup=kb, disable_web_page_preview=True)
+  except Exception:
+    await callback.message.answer(text, reply_markup=kb, disable_web_page_preview=True)
+  await callback.answer()
+
+
 @router.callback_query(F.data == "sub_back")
 async def sub_back_cb(callback: CallbackQuery):
   lang = await get_lang(callback.from_user.id)
@@ -2428,6 +2711,7 @@ async def sub_back_cb(callback: CallbackQuery):
       inline_keyboard=[
           [InlineKeyboardButton(text=t("sub_btn_premium", lang), callback_data="sub_premium")],
           [InlineKeyboardButton(text=t("sub_btn_unique", lang), callback_data="sub_unique")],
+          [InlineKeyboardButton(text=t("sub_btn_buybot", lang), callback_data="sub_buybot")],
       ]
   )
   try:
@@ -2636,10 +2920,11 @@ async def build_lottery_view(user_id: int, lang: str = "ru"):
                  if lang == "ru" else
                  "Winner is chosen randomly among all participants. ")
 
-  # Last winner line
+  # Last winner line — ID замаскирован
   if wrow:
+    masked_uid = f"***{str(wrow[0])[-3:]}"
     last_w_line = "\n" + t("lottery_last_winner", lang,
-                            uid=wrow[0], prize=wrow[1], rid=wrow[2])
+                            uid=masked_uid, prize=wrow[1], rid=wrow[2])
   else:
     last_w_line = "\n" + t("lottery_no_winner_yet", lang)
 
@@ -3995,6 +4280,7 @@ async def menu_router(message: Message, bot: Bot, state: FSMContext):
         inline_keyboard=[
             [InlineKeyboardButton(text=t("sub_btn_premium", lang), callback_data="sub_premium")],
             [InlineKeyboardButton(text=t("sub_btn_unique", lang), callback_data="sub_unique")],
+            [InlineKeyboardButton(text=t("sub_btn_buybot", lang), callback_data="sub_buybot")],
         ]
     )
     await message.answer(t("subs_menu", lang), reply_markup=kb)
@@ -4318,6 +4604,44 @@ async def process_promo_uses(message: Message, state: FSMContext, bot: Bot):
       f"{reward_line}\n{uses_line}\n"
       f"<i>Вписывать промокод в бота @{esc(username)}</i>"
   )
+
+  # Рассылка уведомлений о новом промокоде
+  async def _notify_promo():
+    async with connect() as db:
+      async with db.execute(
+          "SELECT user_id, lang, banned_until FROM users"
+          " WHERE COALESCE(notify_promo, 1) = 1"
+      ) as cur:
+        rows = await cur.fetchall()
+    now = datetime.datetime.now()
+    for uid, ulang, banned_until in rows:
+      if uid == ADMIN_ID:
+        continue
+      if banned_until:
+        until = parse_dt(banned_until)
+        if until and until > now:
+          continue
+      ulang = ulang or "ru"
+      if ulang == "en":
+        notif_text = (
+            "🎟 A new promo code has been created!\n"
+            f"Go to @{esc(username)} — the creator will post it in the channel soon.\n\n"
+            "🔕 Disable these notifications: /unpromocode\n"
+            "🔔 Enable: /onpromocode"
+        )
+      else:
+        notif_text = (
+            "🎟 Был создан новый промокод!\n"
+            f"Зайдите в @{esc(username)} — создатель скоро выложит его в канал.\n\n"
+            "🔕 Выключить уведомления: /unpromocode\n"
+            "🔔 Включить: /onpromocode"
+        )
+      await safe_send(bot, uid, notif_text)
+      await asyncio.sleep(0.05)
+
+  task = asyncio.create_task(_notify_promo())
+  _bg_tasks.add(task)
+  task.add_done_callback(_bg_tasks.discard)
 
 
 # --- АДМИНКА: ТОВАРЫ ---
@@ -6054,25 +6378,40 @@ async def top_reset_loop(bot: Bot):
 
 
 async def auto_backup_loop(bot: Bot):
+  global _backup_interval_seconds, _backup_enabled
+  # Восстанавливаем настройки из БД при старте
+  saved_interval = await get_setting("backup_interval", "300")
+  saved_enabled  = await get_setting("backup_enabled",  "1")
+  _backup_interval_seconds = int(saved_interval) if saved_interval.isdigit() else 300
+  _backup_enabled = (saved_enabled != "0")
+
   backup_message_ids = []
   while True:
-    await asyncio.sleep(300)
+    interval = _backup_interval_seconds
+    # Спим короткими кусками чтобы реагировать на изменение интервала
+    slept = 0
+    while slept < interval:
+      await asyncio.sleep(min(30, interval - slept))
+      slept += 30
+      if _backup_interval_seconds != interval:
+        break  # интервал изменился — начнём заново
+    if not _backup_enabled:
+      continue
     try:
       if os.path.exists(DB_NAME):
+        mins = _backup_interval_seconds // 60
+        caption = (
+            f"⏱ Авто-бэкап БД (каждые {mins} мин.):\n"
+            f"📅 {datetime.datetime.now().strftime('%d.%m.%Y %H:%M:%S')}"
+        )
         sent_msg = await bot.send_document(
-            ADMIN_ID,
-            FSInputFile(DB_NAME),
-            caption=(
-                "⏱ Авто-бэкап БД:\n"
-                f"📅 {datetime.datetime.now().strftime('%d.%m.%Y %H:%M:%S')}"
-            ),
+            ADMIN_ID, FSInputFile(DB_NAME), caption=caption
         )
         backup_message_ids.append(sent_msg.message_id)
-        # Храним только 5 последних бэкапов в чате
         if len(backup_message_ids) > 5:
-          old_msg_id = backup_message_ids.pop(0)
+          old_id = backup_message_ids.pop(0)
           try:
-            await bot.delete_message(chat_id=ADMIN_ID, message_id=old_msg_id)
+            await bot.delete_message(chat_id=ADMIN_ID, message_id=old_id)
           except Exception:
             pass
     except Exception:
