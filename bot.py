@@ -6,6 +6,7 @@ import os
 import random
 import re
 import sys
+from urllib.parse import unquote, urlsplit
 
 from aiohttp import web
 import aiosqlite
@@ -251,7 +252,19 @@ STRINGS: dict[str, dict[str, str]] = {
     "ex_btn_complain":   {"ru": "🚨 Пожаловаться",       "en": "🚨 Complain"},
     "ex_give_ask":       {"ru": "Что ты <b>отдаёшь</b>? (например: Пантера)", "en": "What are you <b>giving</b>? (e.g. Pantera)"},
     "ex_want_ask":       {"ru": "Что хочешь <b>получить</b>? (например: Сердцеед)", "en": "What do you want to <b>receive</b>? (e.g. Heartthrob)"},
-    "ex_description_ask": {"ru": "Добавь <b>описание лота</b> (до 500 символов).\nНапример: качество, содержимое или другие детали.\n\nНапиши <code>-</code>, чтобы оставить без описания.", "en": "Add a <b>lot description</b> (up to 500 characters).\nFor example: quality, contents, or other details.\n\nSend <code>-</code> to skip."},
+    "ex_description_ask": {
+        "ru": "📝 Напиши <b>описание лота</b> и добавь ссылку на фото, показывающее, что находится в твоём файле или папке.\n\nЗагрузи фото на https://catbox.moe/ и вставь прямую ссылку в описание. Например: https://files.catbox.moe/xmjjq1.png\n\nОписание вместе со ссылкой: до 500 символов. Фото обязательно для новых лотов.",
+        "en": "📝 Write a <b>lot description</b> and include a photo link showing what is in your file or folder.\n\nUpload the photo to https://catbox.moe/ and paste the direct link into the description. Example: https://files.catbox.moe/xmjjq1.png\n\nDescription including the link: up to 500 characters. A photo is required for new lots.",
+    },
+    "ex_description_photo_error": {
+        "ru": "❌ Добавь в описание прямую ссылку на фото с Catbox: https://files.catbox.moe/имя.png (также подойдут jpg, jpeg, gif, webp). Загрузи фото на https://catbox.moe/.",
+        "en": "❌ Include a direct Catbox image link in your description: https://files.catbox.moe/name.png (jpg, jpeg, gif, webp are also supported). Upload the photo at https://catbox.moe/.",
+    },
+    "ex_description_long": {
+        "ru": "❌ Описание вместе со ссылкой должно быть не длиннее 500 символов. Сократи его и отправь снова.",
+        "en": "❌ The description including the link must be 500 characters or fewer. Shorten it and send it again.",
+    },
+    "ex_photo_button": {"ru": "🖼 Посмотреть фото", "en": "🖼 View photo"},
     "ex_description_label": {"ru": "📝 <b>Описание:</b>", "en": "📝 <b>Description:</b>"},
     "ex_link_ask":       {"ru": "Отправь <b>свою ссылку</b> для обмена.\n{rule}", "en": "Send <b>your link</b> for the exchange.\n{rule}"},
     "ex_created":        {"ru": "✅ Обмен #{id} выставлен: <b>{give}</b> → <b>{want}</b>.\nТебе придёт уведомление, когда кто-то возьмётся за него.", "en": "✅ Exchange #{id} created: <b>{give}</b> → <b>{want}</b>.\nYou'll be notified when someone takes it."},
@@ -322,40 +335,42 @@ STRINGS: dict[str, dict[str, str]] = {
     "special_btn_video": {"ru": "🎬 Видео",               "en": "🎬 Video"},
     "special_btn_back":  {"ru": "⬅️ Назад",               "en": "⬅️ Back"},
     "sub_btn_buybot":    {"ru": "🤖 Купить бота",         "en": "🤖 Buy the bot"},
+    "special_video_example": {"ru": "📹 Пример видео", "en": "📹 Video example"},
+    "special_video_proof": {"ru": "📩 Отправить доказательство", "en": "📩 Submit proof"},
     "special_video_text": {
         "ru": (
             "🎬 <b>Заработай токены через видео!</b>\n\n"
             "Выкладывай видео в TikTok по любой из тем:\n"
             "• Сестра и брат\n"
-            "• Подъезд — сестра и брат\n"
-            "• Актау\n"
+            "• Подъезд: сестра и брат\n"
+            "• Актау 2012\n"
             "• Воронеж подъезд\n"
             "• Девочка и собака\n\n"
-            "📌 Пример видео: https://t.me/JmcDeveloper/19\n"
-            "📌 Аккаунт для вдохновения: @FunWc\n\n"
+            "📌 Пример видео: https://t.me/JmcDeveloper/23\n"
+            "📌 В описании или видео должно быть упоминание: FunWc\n\n"
             "🎁 <b>Награды за просмотры:</b>\n"
             "• <b>5 000+ просмотров</b> → Премиум-подписка на 7 дней\n"
-            "• <b>10 000+ просмотров</b> → 3 уникальных токена\n"
-            "• <i>(Или выбери что хочешь — всё зависит от просмотров!)</i>\n\n"
+            "• <b>10 000+ просмотров</b> → 2 уникальных токена\n"
+            "• <i>(Или выбери что хочешь: всё зависит от просмотров!)</i>\n\n"
             "✅ Набрал 5 000 просмотров или больше?\n"
             "Пиши сюда с доказательством: https://t.me/JmcDeveloper?direct"
         ),
         "en": (
             "🎬 <b>Earn tokens through video!</b>\n\n"
-            "Post videos on TikTok on any of these topics:\n"
+            "Post a TikTok video on any of these topics:\n"
             "• Sister and brother\n"
-            "• Hallway — sister and brother\n"
-            "• Aktau\n"
-            "• Voronezh hallway\n"
+            "• Apartment building: sister and brother\n"
+            "• Aktau 2012\n"
+            "• Voronezh apartment building\n"
             "• Girl and dog\n\n"
-            "📌 Video example: https://t.me/JmcDeveloper/19\n"
-            "📌 Inspiration account: @FunWc\n\n"
+            "📌 Video example: https://t.me/JmcDeveloper/23\n"
+            "📌 Mention FunWc in the description or video\n\n"
             "🎁 <b>Rewards for views:</b>\n"
             "• <b>5,000+ views</b> → Premium subscription for 7 days\n"
-            "• <b>10,000+ views</b> → 3 unique tokens\n"
-            "• <i>(Or choose what you want — it all depends on views!)</i>\n\n"
+            "• <b>10,000+ views</b> → 2 unique tokens\n"
+            "• <i>(Or choose what you want: it all depends on the views!)</i>\n\n"
             "✅ Got 5,000 views or more?\n"
-            "Write here with proof: https://t.me/JmcDeveloper?direct"
+            "Send your proof here: https://t.me/JmcDeveloper?direct"
         ),
     },
     "sub_buybot_text":   {
@@ -3433,9 +3448,9 @@ async def special_video_cb(callback: CallbackQuery):
   lang = await get_lang(callback.from_user.id)
   kb = InlineKeyboardMarkup(
       inline_keyboard=[
-          [InlineKeyboardButton(text="📹 Пример видео / Video example",
-                                url="https://t.me/JmcDeveloper/19")],
-          [InlineKeyboardButton(text="📩 Отправить доказательство / Submit proof",
+          [InlineKeyboardButton(text=t("special_video_example", lang),
+                                url="https://t.me/JmcDeveloper/23")],
+          [InlineKeyboardButton(text=t("special_video_proof", lang),
                                 url="https://t.me/JmcDeveloper?direct")],
           [InlineKeyboardButton(text="@FunWc", url="https://t.me/FunWc")],
           [InlineKeyboardButton(text=t("special_btn_back", lang),
@@ -6263,8 +6278,59 @@ EX_SEARCH = {}  # user_id -> строка поиска
 LINK_RE = re.compile(
     r"^(https://mega\.nz/(file|folder)/\S+|https://cloud\.mail\.ru/\S+)$", re.I
 )
+def catbox_photo_link(description: str | None) -> str | None:
+  """Извлекает прямую ссылку на изображение, не обращаясь к Catbox."""
+  for match in re.finditer(r"https://[^\s<>\"']+", description or "", re.I):
+    candidate = match.group(0).rstrip(".,;:!?)]}>»")
+    try:
+      parsed = urlsplit(candidate)
+      if (
+          parsed.scheme.lower() == "https"
+          and parsed.hostname and parsed.hostname.lower() == "files.catbox.moe"
+          and parsed.username is None and parsed.password is None
+          and parsed.port is None
+          and re.fullmatch(r"/[A-Za-z0-9_-]+\.(?:png|jpe?g|gif|webp)",
+                           parsed.path, re.I)
+          and not parsed.fragment
+      ):
+        return candidate
+    except ValueError:
+      continue
+  return None
+
+
 LINK_RULE = "⚠️ Ссылка должна быть с mega.nz или cloud.mail.ru"
 LINK_ERROR = "❌ Неверная ссылка. " + LINK_RULE
+
+
+def exchange_link_identity(link: str):
+  """Идентификатор ссылки для сравнения, без изменения регистра ID ресурса."""
+  try:
+    parts = urlsplit(link.strip())
+    host = (parts.hostname or "").lower()
+    path = unquote(parts.path).rstrip("/")
+    if parts.scheme.lower() != "https" or not path:
+      return None
+    if host == "mega.nz":
+      # Ключ находится после # и может отличаться у одного и того же объекта.
+      segments = path.strip("/").split("/")
+      if len(segments) >= 2 and segments[0].lower() in ("file", "folder") and segments[1]:
+        return (host, segments[0].lower(), segments[1])
+      return None
+    if host == "cloud.mail.ru":
+      # Параметры и # не меняют путь к опубликованному ресурсу.
+      return (host, path)
+  except (ValueError, TypeError, AttributeError):
+    return None
+  return None
+
+
+def same_exchange_link(first: str, second: str) -> bool:
+  first_id = exchange_link_identity(first)
+  second_id = exchange_link_identity(second)
+  if first_id is not None and second_id is not None:
+    return first_id == second_id
+  return bool(first and second and first.strip() == second.strip())
 
 
 async def ex_exec(sql, args=()):
@@ -6443,8 +6509,13 @@ async def ex_new_description(message: Message, state: FSMContext):
   if not raw:
     await message.answer(t("ex_description_ask", lang))
     return
-  description = None if raw == "-" else raw[:500]
-  await state.update_data(description=description)
+  if len(raw) > 500:
+    await message.answer(t("ex_description_long", lang))
+    return
+  if not catbox_photo_link(raw):
+    await message.answer(t("ex_description_photo_error", lang))
+    return
+  await state.update_data(description=raw)
   await state.set_state(NewOfferState.link)
   await message.answer(
       t("ex_link_ask", lang, rule=t("ex_link_rule", lang)),
@@ -6635,6 +6706,11 @@ async def ex_view(callback: CallbackQuery):
     await callback.answer(t("ex_unavail", lang), show_alert=True)
     return
 
+  photo_url = catbox_photo_link(o["description"])
+  if photo_url:
+    kb.inline_keyboard.insert(
+        0, [InlineKeyboardButton(text=t("ex_photo_button", lang), url=photo_url)]
+    )
   await ex_show(callback, text, kb)
   await callback.answer()
 
@@ -6815,10 +6891,16 @@ async def ex_take(callback: CallbackQuery, state: FSMContext):
       if lang == "en" else
       f"Отправь <b>свою ссылку</b>. Спишется {EXCHANGE_COST} токен.\n"
   )
+  take_kb = ex_kb([[(t("ex_btn_cancel", lang), "ex:cancel")]])
+  photo_url = catbox_photo_link(o["description"])
+  if photo_url:
+    take_kb.inline_keyboard.insert(
+        0, [InlineKeyboardButton(text=t("ex_photo_button", lang), url=photo_url)]
+    )
   await ex_show(
       callback,
       give_txt + description_note + cost_note + t("ex_link_rule", lang),
-      ex_kb([[(t("ex_btn_cancel", lang), "ex:cancel")]]),
+      take_kb,
   )
   await callback.answer()
 
@@ -6832,6 +6914,23 @@ async def ex_take_link(message: Message, state: FSMContext, bot: Bot):
     await message.answer(t("ex_link_error", lang))
     return
   offer_id = (await state.get_data())["offer_id"]
+  offer = await ex_one(
+      "SELECT owner_id, owner_link, status FROM ex_offers WHERE id = ?",
+      (offer_id,),
+  )
+  if not offer or offer["status"] != "open" or offer["owner_id"] == uid:
+    await state.clear()
+    await message.answer(t("ex_too_late", lang))
+    return
+  if same_exchange_link(offer["owner_link"], link):
+    await message.answer(
+        "❌ Нельзя отправить ту же ссылку, которую предлагает владелец. "
+        "Пришли другую ссылку для обмена. Токены не списаны."
+        if lang == "ru" else
+        "❌ You can't send the same link the owner is offering. "
+        "Send a different exchange link. No tokens were charged."
+    )
+    return
   await state.clear()
   if await get_restriction(uid):
     await message.answer(t("restricted_text", lang, appeal=t("appeal", lang)))
