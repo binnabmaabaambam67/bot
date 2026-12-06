@@ -251,6 +251,8 @@ STRINGS: dict[str, dict[str, str]] = {
     "ex_btn_complain":   {"ru": "🚨 Пожаловаться",       "en": "🚨 Complain"},
     "ex_give_ask":       {"ru": "Что ты <b>отдаёшь</b>? (например: Пантера)", "en": "What are you <b>giving</b>? (e.g. Pantera)"},
     "ex_want_ask":       {"ru": "Что хочешь <b>получить</b>? (например: Сердцеед)", "en": "What do you want to <b>receive</b>? (e.g. Heartthrob)"},
+    "ex_description_ask": {"ru": "Добавь <b>описание лота</b> (до 500 символов).\nНапример: качество, содержимое или другие детали.\n\nНапиши <code>-</code>, чтобы оставить без описания.", "en": "Add a <b>lot description</b> (up to 500 characters).\nFor example: quality, contents, or other details.\n\nSend <code>-</code> to skip."},
+    "ex_description_label": {"ru": "📝 <b>Описание:</b>", "en": "📝 <b>Description:</b>"},
     "ex_link_ask":       {"ru": "Отправь <b>свою ссылку</b> для обмена.\n{rule}", "en": "Send <b>your link</b> for the exchange.\n{rule}"},
     "ex_created":        {"ru": "✅ Обмен #{id} выставлен: <b>{give}</b> → <b>{want}</b>.\nТебе придёт уведомление, когда кто-то возьмётся за него.", "en": "✅ Exchange #{id} created: <b>{give}</b> → <b>{want}</b>.\nYou'll be notified when someone takes it."},
     "ex_too_many":       {"ru": "У тебя уже {n} открытых обменов. Удали лишний.", "en": "You already have {n} open exchanges. Delete one first."},
@@ -314,7 +316,48 @@ STRINGS: dict[str, dict[str, str]] = {
     "sub_btn_premium":   {"ru": "👑 Премиум-подписка",   "en": "👑 Premium subscription"},
     "sub_btn_unique":    {"ru": "💎 Уникальная подписка", "en": "💎 Unique subscription"},
     "sub_btn_back":      {"ru": "⬅️ Назад",              "en": "⬅️ Back"},
+    "btn_special":       {"ru": "⭐ Особые Услуги",        "en": "⭐ Special Services"},
+    "special_menu":      {"ru": "⭐ <b>Особые Услуги</b>\nВыбери что тебя интересует:", "en": "⭐ <b>Special Services</b>\nChoose what interests you:"},
+    "special_btn_bot":   {"ru": "🤖 Купить бота",         "en": "🤖 Buy the bot"},
+    "special_btn_video": {"ru": "🎬 Видео",               "en": "🎬 Video"},
+    "special_btn_back":  {"ru": "⬅️ Назад",               "en": "⬅️ Back"},
     "sub_btn_buybot":    {"ru": "🤖 Купить бота",         "en": "🤖 Buy the bot"},
+    "special_video_text": {
+        "ru": (
+            "🎬 <b>Заработай токены через видео!</b>\n\n"
+            "Выкладывай видео в TikTok по любой из тем:\n"
+            "• Сестра и брат\n"
+            "• Подъезд — сестра и брат\n"
+            "• Актау\n"
+            "• Воронеж подъезд\n"
+            "• Девочка и собака\n\n"
+            "📌 Пример видео: https://t.me/JmcDeveloper/19\n"
+            "📌 Аккаунт для вдохновения: @FunWc\n\n"
+            "🎁 <b>Награды за просмотры:</b>\n"
+            "• <b>5 000+ просмотров</b> → Премиум-подписка на 7 дней\n"
+            "• <b>10 000+ просмотров</b> → 3 уникальных токена\n"
+            "• <i>(Или выбери что хочешь — всё зависит от просмотров!)</i>\n\n"
+            "✅ Набрал 5 000 просмотров или больше?\n"
+            "Пиши сюда с доказательством: https://t.me/JmcDeveloper?direct"
+        ),
+        "en": (
+            "🎬 <b>Earn tokens through video!</b>\n\n"
+            "Post videos on TikTok on any of these topics:\n"
+            "• Sister and brother\n"
+            "• Hallway — sister and brother\n"
+            "• Aktau\n"
+            "• Voronezh hallway\n"
+            "• Girl and dog\n\n"
+            "📌 Video example: https://t.me/JmcDeveloper/19\n"
+            "📌 Inspiration account: @FunWc\n\n"
+            "🎁 <b>Rewards for views:</b>\n"
+            "• <b>5,000+ views</b> → Premium subscription for 7 days\n"
+            "• <b>10,000+ views</b> → 3 unique tokens\n"
+            "• <i>(Or choose what you want — it all depends on views!)</i>\n\n"
+            "✅ Got 5,000 views or more?\n"
+            "Write here with proof: https://t.me/JmcDeveloper?direct"
+        ),
+    },
     "sub_buybot_text":   {
         "ru": (
             "🤖 <b>Купить бота</b>\n\n"
@@ -421,7 +464,7 @@ async def set_setting(key: str, value: str) -> None:
 
 
 async def stats_add(column: str, amount: int = 1) -> None:
-  """Увеличивает счётчик выданного в admin_stats."""
+  """Меняет нетто-счётчик админских выдач; значение не бывает ниже нуля."""
   if column not in ("given_tokens", "given_ytokens", "given_ftokens",
                     "given_premium", "given_upremium"):
     return
@@ -430,7 +473,8 @@ async def stats_add(column: str, amount: int = 1) -> None:
         "INSERT INTO admin_stats (id) VALUES (1) ON CONFLICT(id) DO NOTHING"
     )
     await db.execute(
-        f"UPDATE admin_stats SET {column} = COALESCE({column}, 0) + ? WHERE id = 1",
+        f"UPDATE admin_stats SET {column} = MAX(0, COALESCE({column}, 0) + ?)"
+        " WHERE id = 1",
         (amount,),
     )
     await db.commit()
@@ -669,10 +713,19 @@ async def init_db():
         """
         CREATE TABLE IF NOT EXISTS ex_offers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            owner_id INTEGER, give TEXT, want TEXT, owner_link TEXT,
-            search TEXT, status TEXT DEFAULT 'open',
+            owner_id INTEGER, give TEXT, want TEXT, description TEXT DEFAULT NULL,
+            owner_link TEXT, search TEXT, status TEXT DEFAULT 'open',
             taker_id INTEGER, taker_link TEXT, created INTEGER, taken INTEGER,
             verified INTEGER DEFAULT 0
+        );
+    """
+    )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ex_taken_links (
+            user_id INTEGER,
+            link_hash TEXT,
+            PRIMARY KEY (user_id, link_hash)
         );
     """
     )
@@ -725,6 +778,58 @@ async def init_db():
         );
     """
     )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS top_hidden (
+            user_id INTEGER PRIMARY KEY
+        );
+    """
+    )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS purchased_fulls (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            link TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'tokens',
+            purchased_at TEXT NOT NULL,
+            UNIQUE (user_id, product_id)
+        );
+    """
+    )
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_purchased_fulls_user "
+        "ON purchased_fulls (user_id, id DESC)"
+    )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS moderators (
+            user_id INTEGER PRIMARY KEY,
+            per_command_limit INTEGER NOT NULL DEFAULT 1,
+            daily_limit INTEGER NOT NULL DEFAULT 1,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        );
+    """
+    )
+    await db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS moderator_grants (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            moderator_id INTEGER NOT NULL,
+            target_id INTEGER NOT NULL,
+            amount INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            local_day TEXT NOT NULL
+        );
+    """
+    )
+    await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_mod_grants_day "
+        "ON moderator_grants (moderator_id, local_day)"
+    )
 
     # Миграция: добавляем недостающие колонки в таблицы старой базы
     migrations = {
@@ -744,6 +849,7 @@ async def init_db():
             "ban_reason": "TEXT DEFAULT NULL",
             "exchanges": "INTEGER DEFAULT 0",
             "restricted_until": "TEXT DEFAULT NULL",
+            "restriction_reason": "TEXT DEFAULT NULL",
             "ref_joined_at": "TEXT DEFAULT NULL",
             "notify_lottery": "INTEGER DEFAULT 1",
             "aura_type": "TEXT DEFAULT NULL",
@@ -759,6 +865,7 @@ async def init_db():
         },
         "ex_offers": {
             "verified": "INTEGER DEFAULT 0",
+            "description": "TEXT DEFAULT NULL",
         },
         "products": {
             "buyers_count": "INTEGER DEFAULT 0",
@@ -782,6 +889,8 @@ async def init_db():
         "promocodes": {
             "max_uses": "INTEGER DEFAULT 0",
             "used_count": "INTEGER DEFAULT 0",
+            "created_at": "TEXT DEFAULT NULL",
+            "exhausted_at": "TEXT DEFAULT NULL",
         },
         "roulette_state": {
             "games": "INTEGER DEFAULT 0",
@@ -864,6 +973,7 @@ class GiveState(StatesGroup):
 class NewOfferState(StatesGroup):
   give = State()
   want = State()
+  description = State()
   link = State()
 
 
@@ -1054,20 +1164,35 @@ async def send_warn_notice(bot: Bot, target_id: int, warns: int, banned: bool):
   await safe_send(bot, target_id, text)
 
 
-async def remove_premium(target_id: int) -> None:
+async def remove_premium(target_id: int, track_admin: bool = False) -> None:
+  was_active = False
   async with connect() as db:
+    await ensure_user(db, target_id)
+    async with db.execute(
+        "SELECT is_premium, premium_expires FROM users WHERE user_id = ?",
+        (target_id,),
+    ) as cur:
+      row = await cur.fetchone()
+    was_active = bool(row and premium_active(row[0], row[1]))
     await db.execute(
         "UPDATE users SET is_premium = 0, premium_expires = NULL"
         " WHERE user_id = ?",
         (target_id,),
     )
     await db.commit()
+  if track_admin and was_active:
+    await stats_add("given_premium", -1)
 
 
-async def remove_tokens(target_id: int, amount: int) -> int:
-  """Забирает токены (не уходит ниже 0). Возвращает новый баланс."""
+async def remove_tokens(target_id: int, amount: int, track_admin: bool = False) -> int:
+  """Забирает токены (не ниже 0), при админском снятии уменьшает /people."""
   async with connect() as db:
     await ensure_user(db, target_id)
+    async with db.execute(
+        "SELECT COALESCE(tokens, 0) FROM users WHERE user_id = ?", (target_id,)
+    ) as cur:
+      before = (await cur.fetchone())[0]
+    removed = min(before, amount)
     await db.execute(
         "UPDATE users SET tokens = MAX(0, COALESCE(tokens, 0) - ?)"
         " WHERE user_id = ?",
@@ -1078,6 +1203,8 @@ async def remove_tokens(target_id: int, amount: int) -> int:
     ) as cur:
       row = await cur.fetchone()
     await db.commit()
+  if track_admin and removed:
+    await stats_add("given_tokens", -removed)
   return row[0] if row and row[0] is not None else 0
 
 
@@ -1207,7 +1334,7 @@ def get_main_keyboard(user_id, lang: str = "ru"):
       [b("btn_refs"),     b("btn_top")],
       [b("btn_howto"),    b("btn_subs")],
       [b("btn_exchange"), b("btn_lottery")],
-      [b("btn_roulette")],
+      [b("btn_roulette"), b("btn_special")],
   ]
   if user_id == ADMIN_ID:
     kb.append([b("btn_admin")])
@@ -1217,7 +1344,8 @@ def get_main_keyboard(user_id, lang: str = "ru"):
 # Все возможные тексты кнопок меню (ru + en) — для диспатча в menu_router
 _ALL_MENU_TEXTS: set[str] = {t(k, lg) for k in (
     "btn_profile","btn_shop","btn_ushop","btn_refs","btn_top",
-    "btn_howto","btn_subs","btn_exchange","btn_lottery","btn_roulette","btn_admin",
+    "btn_howto","btn_subs","btn_exchange","btn_lottery","btn_roulette",
+    "btn_admin","btn_special",
 ) for lg in ("ru","en")} | {"🛍 Магазин"}
 
 
@@ -1237,19 +1365,22 @@ async def _add_balance(target_id: int, column: str, amount: int) -> None:
     await db.commit()
 
 
-async def grant_tokens(target_id: int, amount: int) -> None:
+async def grant_tokens(target_id: int, amount: int, track_admin: bool = False) -> None:
   await _add_balance(target_id, "tokens", amount)
-  await stats_add("given_tokens", amount)
+  if track_admin:
+    await stats_add("given_tokens", amount)
 
 
-async def grant_y_tokens(target_id: int, amount: int) -> None:
+async def grant_y_tokens(target_id: int, amount: int, track_admin: bool = False) -> None:
   await _add_balance(target_id, "y_tokens", amount)
-  await stats_add("given_ytokens", amount)
+  if track_admin:
+    await stats_add("given_ytokens", amount)
 
 
-async def grant_full_tokens(target_id: int, amount: int) -> None:
+async def grant_full_tokens(target_id: int, amount: int, track_admin: bool = False) -> None:
   await _add_balance(target_id, "full_tokens", amount)
-  await stats_add("given_ftokens", amount)
+  if track_admin:
+    await stats_add("given_ftokens", amount)
 
 
 def premium_active(is_prem, expires_str) -> bool:
@@ -1281,11 +1412,12 @@ async def apply_premium(db, user_id: int, days: int) -> datetime.datetime:
   return new_expire
 
 
-async def grant_premium(target_id: int, days: int) -> datetime.datetime:
+async def grant_premium(target_id: int, days: int, track_admin: bool = False) -> datetime.datetime:
   async with connect() as db:
     new_expire = await apply_premium(db, target_id, days)
     await db.commit()
-  await stats_add("given_premium", 1)
+  if track_admin:
+    await stats_add("given_premium", 1)
   return new_expire
 
 
@@ -1296,7 +1428,7 @@ def u_premium_active(u_prem, expires_str) -> bool:
   return exp is None or exp > datetime.datetime.now()
 
 
-async def grant_u_premium(target_id: int, days: int) -> datetime.datetime:
+async def grant_u_premium(target_id: int, days: int, track_admin: bool = False) -> datetime.datetime:
   """Выдаёт/продлевает уникальную подписку."""
   now = datetime.datetime.now()
   async with connect() as db:
@@ -1317,7 +1449,8 @@ async def grant_u_premium(target_id: int, days: int) -> datetime.datetime:
         (new_expire.strftime(DT_FORMAT), target_id),
     )
     await db.commit()
-  await stats_add("given_upremium", 1)
+  if track_admin:
+    await stats_add("given_upremium", 1)
   return new_expire
 
 
@@ -1363,6 +1496,14 @@ async def apply_promocode(user_id: int, code_text: str) -> str:
       if cur.rowcount == 0:
         await db.rollback()
         return t("promo_limit", lang)
+
+      promo_now = kyiv_now_naive().strftime(DT_FORMAT)
+      await db.execute(
+          "UPDATE promocodes SET exhausted_at = CASE WHEN COALESCE(max_uses,0)>0 "
+          "AND COALESCE(used_count,0)>=max_uses THEN COALESCE(exhausted_at, ?) "
+          "ELSE exhausted_at END WHERE code=?",
+          (promo_now, real_code),
+      )
 
       if reward_type == "tokens":
         await db.execute(
@@ -1528,7 +1669,7 @@ async def cmd_premium(message: Message, command: CommandObject, bot: Bot):
     return
   days, target_id = int(args[0]), int(args[1])
   try:
-    new_expire = await grant_premium(target_id, days)
+    new_expire = await grant_premium(target_id, days, track_admin=True)
   except Exception as e:
     logging.exception("Ошибка выдачи премиума командой")
     await message.answer(f"❌ Ошибка выдачи премиума: {esc(e)}")
@@ -1546,33 +1687,114 @@ async def cmd_premium(message: Message, command: CommandObject, bot: Bot):
   )
 
 
+# --- МОДЕРАТОРЫ ---
+
+
+def kyiv_now_naive() -> datetime.datetime:
+  return datetime.datetime.now(LOCAL_TZ).replace(tzinfo=None)
+
+
+async def get_moderator_limits(user_id: int):
+  async with connect() as db:
+    async with db.execute(
+        "SELECT per_command_limit, daily_limit FROM moderators "
+        "WHERE user_id = ? AND active = 1", (user_id,)
+    ) as cur:
+      return await cur.fetchone()
+
+
+async def moderator_usage_for_day(moderator_id: int, local_day: str) -> int:
+  async with connect() as db:
+    async with db.execute(
+        "SELECT COALESCE(SUM(amount), 0) FROM moderator_grants "
+        "WHERE moderator_id = ? AND local_day = ?", (moderator_id, local_day)
+    ) as cur:
+      row = await cur.fetchone()
+  return int(row[0] or 0) if row else 0
+
+
+async def moderator_grant_tokens(moderator_id: int, target_id: int, amount: int):
+  if amount <= 0:
+    return False, "❌ Количество должно быть больше нуля."
+  if target_id == moderator_id:
+    return False, "❌ Нельзя выдавать токены самому себе."
+  if target_id == ADMIN_ID:
+    return False, "❌ Нельзя выдавать токены администратору."
+  now = kyiv_now_naive()
+  day = now.date().isoformat()
+  async with connect() as db:
+    try:
+      await db.execute("BEGIN IMMEDIATE")
+      async with db.execute(
+          "SELECT per_command_limit, daily_limit FROM moderators "
+          "WHERE user_id = ? AND active = 1", (moderator_id,)
+      ) as cur:
+        limits = await cur.fetchone()
+      if not limits:
+        await db.rollback()
+        return False, "⛔️ У тебя нет прав модератора."
+      per_command, daily = map(int, limits)
+      if amount > per_command:
+        await db.rollback()
+        return False, f"❌ За одну команду можно выдать не больше <b>{per_command}</b> токенов."
+      async with db.execute(
+          "SELECT COALESCE(SUM(amount), 0) FROM moderator_grants "
+          "WHERE moderator_id = ? AND local_day = ?", (moderator_id, day)
+      ) as cur:
+        used = int((await cur.fetchone())[0] or 0)
+      if used + amount > daily:
+        await db.rollback()
+        return False, f"❌ Суточного лимита недостаточно.\nСегодня: <b>{used}/{daily}</b>\nОсталось: <b>{max(0, daily-used)}</b>."
+      await ensure_user(db, target_id)
+      await db.execute(
+          "UPDATE users SET tokens = COALESCE(tokens, 0) + ? WHERE user_id = ?",
+          (amount, target_id),
+      )
+      await db.execute(
+          "INSERT INTO moderator_grants "
+          "(moderator_id, target_id, amount, created_at, local_day) "
+          "VALUES (?, ?, ?, ?, ?)",
+          (moderator_id, target_id, amount, now.strftime(DT_FORMAT), day),
+      )
+      await db.commit()
+      return True, {"used": used + amount, "daily": daily, "left": daily - used - amount}
+    except Exception:
+      await db.rollback()
+      raise
+
+
 @router.message(Command("token", "tokens", "t"))
 async def cmd_token(message: Message, command: CommandObject, bot: Bot):
-  if await deny(message):
-    return
+  sender_id = message.from_user.id
   args = [a for a in (command.args or "").split() if a.lower() != "add"]
   if len(args) != 2 or not all(a.isdigit() for a in args) or int(args[0]) <= 0:
-    await message.answer(
-        "ℹ️ Использование: <code>/t [сколько] [ID]</code>\n"
-        "Пример: <code>/t 50 5681420389</code>"
-    )
+    await message.answer("ℹ️ Использование: <code>/t [сколько] [ID]</code>\nПример: <code>/t 20 123456789</code>")
     return
   amount, target_id = int(args[0]), int(args[1])
+  if sender_id == ADMIN_ID:
+    try:
+      await grant_tokens(target_id, amount, track_admin=True)
+    except Exception as e:
+      logging.exception("Ошибка выдачи токенов администратором")
+      await message.answer(f"❌ Ошибка выдачи токенов: {esc(e)}")
+      return
+    await message.answer(f"✅ Выдано <b>+{amount}</b> токенов пользователю <code>{target_id}</code>.")
+    await safe_send(bot, target_id, f"🎁 <b>Администратор начислил вам {amount} токенов!</b>")
+    return
   try:
-    await grant_tokens(target_id, amount)
+    success, result = await moderator_grant_tokens(sender_id, target_id, amount)
   except Exception as e:
-    logging.exception("Ошибка выдачи токенов командой")
+    logging.exception("Ошибка выдачи токенов модератором")
     await message.answer(f"❌ Ошибка выдачи токенов: {esc(e)}")
     return
+  if not success:
+    await message.answer(result)
+    return
   await message.answer(
-      f"✅ Выдано <b>+{amount}</b> токенов пользователю"
-      f" <code>{target_id}</code>."
+      f"✅ Выдано <b>+{amount}</b> токенов пользователю <code>{target_id}</code>.\n\n"
+      f"Сегодня: <b>{result['used']}/{result['daily']}</b>\nОсталось: <b>{result['left']}</b>"
   )
-  await safe_send(
-      bot,
-      target_id,
-      f"🎁 <b>Администратор начислил вам {amount} токенов!</b>",
-  )
+  await safe_send(bot, target_id, f"🎁 <b>Модератор начислил вам {amount} токенов!</b>")
 
 
 async def _special_token_cmd(
@@ -1594,6 +1816,7 @@ async def _special_token_cmd(
     )
     return
   action, target_id, amount = parts[0].lower(), int(parts[1]), int(parts[2])
+  removed = 0
   async with connect() as db:
     await ensure_user(db, target_id)
     if action == "add":
@@ -1603,12 +1826,20 @@ async def _special_token_cmd(
           (amount, target_id),
       )
     else:
+      async with db.execute(
+          f"SELECT COALESCE({column}, 0) FROM users WHERE user_id = ?",
+          (target_id,),
+      ) as cur:
+        before = (await cur.fetchone())[0]
+      removed = min(before, amount)
       await db.execute(
           f"UPDATE users SET {column} = MAX(0, COALESCE({column}, 0) - ?)"
           " WHERE user_id = ?",
           (amount, target_id),
       )
     await db.commit()
+  stat_column = "given_ytokens" if column == "y_tokens" else "given_ftokens"
+  await stats_add(stat_column, amount if action == "add" else -removed)
   if action == "add":
     await message.answer(
         f"✅ <code>{target_id}</code>: начислено <b>+{amount}</b> {label}."
@@ -1645,7 +1876,7 @@ async def cmd_untoken(message: Message, command: CommandObject):
     )
     return
   target_id, amount = args
-  new_balance = await remove_tokens(target_id, amount)
+  new_balance = await remove_tokens(target_id, amount, track_admin=True)
   await message.answer(
       f"✅ У <code>{target_id}</code> забрано до <b>{amount}</b> токенов."
       f" Баланс: <b>{new_balance}</b>."
@@ -1666,7 +1897,7 @@ async def cmd_upremium(message: Message, command: CommandObject, bot: Bot):
     return
   days, target_id = int(args[0]), int(args[1])
   try:
-    new_expire = await grant_u_premium(target_id, days)
+    new_expire = await grant_u_premium(target_id, days, track_admin=True)
   except Exception as e:
     logging.exception("Ошибка выдачи уник. подписки")
     await message.answer(f"❌ Ошибка: {esc(e)}")
@@ -1694,12 +1925,22 @@ async def cmd_uunpremium(message: Message, command: CommandObject):
   if not args:
     await message.answer("ℹ️ Использование: <code>/uunpremium [ID]</code>")
     return
+  was_active = False
   async with connect() as db:
+    await ensure_user(db, args[0])
+    async with db.execute(
+        "SELECT u_premium, u_premium_expires FROM users WHERE user_id = ?",
+        (args[0],),
+    ) as cur:
+      row = await cur.fetchone()
+    was_active = bool(row and u_premium_active(row[0], row[1]))
     await db.execute(
         "UPDATE users SET u_premium = 0, u_premium_expires = NULL WHERE user_id = ?",
         (args[0],),
     )
     await db.commit()
+  if was_active:
+    await stats_add("given_upremium", -1)
   await message.answer(f"✅ Уникальная подписка у <code>{args[0]}</code> снята.")
 
 
@@ -1711,7 +1952,7 @@ async def cmd_unpremium(message: Message, command: CommandObject):
   if not args:
     await message.answer("ℹ️ Использование:\n<code>/unpremium [ID]</code>")
     return
-  await remove_premium(args[0])
+  await remove_premium(args[0], track_admin=True)
   await message.answer(f"✅ Премиум у <code>{args[0]}</code> снят.")
 
 
@@ -1943,6 +2184,8 @@ async def cmd_all(message: Message, command: CommandObject, bot: Bot):
         (now_str,),
     ) as cur2:
       user_ids = [row[0] for row in await cur2.fetchall()]
+  if count > 0:
+    await stats_add("given_tokens", amount * count)
 
   await message.answer(
       f"✅ Выдано по <b>{amount}</b> токенов: <b>{count}</b> чел."
@@ -1970,6 +2213,9 @@ REF_TOP_SQL = """
                  WHERE r.referrer_id = u.user_id AND r.ref_activated = 1)
                + COALESCE(u.ref_extra, 0) AS ref_count
         FROM users u
+        WHERE NOT EXISTS (
+            SELECT 1 FROM top_hidden h WHERE h.user_id = u.user_id
+        )
     )
     WHERE ref_count > 0
     ORDER BY ref_count DESC
@@ -2069,6 +2315,434 @@ async def uref_remove(target_id: int, count):
   return removed, taken, balance
 
 
+@router.message(Command("astats"))
+async def cmd_astats(message: Message, command: CommandObject):
+  """Ручная коррекция старых ошибок статистики: /astats sub tokens 100."""
+  if await deny(message):
+    return
+  parts = (command.args or "").lower().split()
+  mapping = {
+      "tokens": "given_tokens", "ytokens": "given_ytokens",
+      "ftokens": "given_ftokens", "premium": "given_premium",
+      "upremium": "given_upremium",
+  }
+  if (len(parts) != 3 or parts[0] not in ("add", "sub", "set")
+      or parts[1] not in mapping or not parts[2].isdigit()):
+    await message.answer(
+        "ℹ️ <b>Коррекция /people:</b>\n"
+        "<code>/astats sub tokens 100</code> — вычесть старую ошибочную выдачу\n"
+        "<code>/astats add tokens 100</code> — добавить пропущенную выдачу\n"
+        "<code>/astats set tokens 100</code> — установить точное значение\n\n"
+        "Типы: <code>tokens, ytokens, ftokens, premium, upremium</code>"
+    )
+    return
+  action, kind, raw_amount = parts
+  amount = int(raw_amount)
+  column = mapping[kind]
+  if action == "set":
+    async with connect() as db:
+      await db.execute(
+          "INSERT INTO admin_stats (id) VALUES (1) ON CONFLICT(id) DO NOTHING"
+      )
+      await db.execute(
+          f"UPDATE admin_stats SET {column} = ? WHERE id = 1", (amount,)
+      )
+      await db.commit()
+  else:
+    await stats_add(column, amount if action == "add" else -amount)
+  await message.answer(
+      "✅ Статистика администратора исправлена. Проверь <code>/people</code>."
+  )
+
+
+@router.message(Command("topadmin"))
+async def cmd_topadmin(message: Message, command: CommandObject):
+  """Скрытие из топов и ручная коррекция показателей топа."""
+  if await deny(message):
+    return
+
+  parts = (command.args or "").lower().split()
+  usage = (
+      "ℹ️ <b>Управление топами:</b>\n\n"
+      "<code>/topadmin hide [ID]</code> — скрыть человека из всех топов\n"
+      "<code>/topadmin show [ID]</code> — снова показывать в топах\n"
+      "<code>/topadmin list</code> — список скрытых ID\n"
+      "<code>/topadmin add [ID] [тип] [число]</code> — добавить\n"
+      "<code>/topadmin sub [ID] [тип] [число]</code> — убрать\n"
+      "<code>/topadmin set [ID] [тип] [число]</code> — установить точно\n\n"
+      "Типы: <code>lottery</code>, <code>roulette</code>, "
+      "<code>refs</code>, <code>tokens</code>\n\n"
+      "Примеры:\n"
+      "<code>/topadmin sub 123 lottery 5</code>\n"
+      "<code>/topadmin set 123 roulette 0</code>\n"
+      "<code>/topadmin hide 123</code>"
+  )
+
+  if len(parts) == 1 and parts[0] == "list":
+    async with connect() as db:
+      async with db.execute(
+          "SELECT user_id FROM top_hidden ORDER BY user_id"
+      ) as cur:
+        rows = await cur.fetchall()
+    text = "\n".join(f"• <code>{row[0]}</code>" for row in rows)
+    await message.answer(
+        "🙈 <b>Скрыты из всех топов:</b>\n" + (text or "— никого —")
+    )
+    return
+
+  if len(parts) == 2 and parts[0] in ("hide", "show") and parts[1].isdigit():
+    action, target_id = parts[0], int(parts[1])
+    async with connect() as db:
+      await ensure_user(db, target_id)
+      if action == "hide":
+        await db.execute(
+            "INSERT OR IGNORE INTO top_hidden (user_id) VALUES (?)",
+            (target_id,),
+        )
+      else:
+        await db.execute(
+            "DELETE FROM top_hidden WHERE user_id = ?", (target_id,)
+        )
+      await db.commit()
+    if action == "hide":
+      await message.answer(
+          f"✅ <code>{target_id}</code> скрыт из всех топов и не получит "
+          "награду за первое место, пока скрыт."
+      )
+    else:
+      await message.answer(f"✅ <code>{target_id}</code> снова виден во всех топах.")
+    return
+
+  kinds = {"lottery", "roulette", "refs", "tokens"}
+  if (
+      len(parts) != 4
+      or parts[0] not in ("add", "sub", "set")
+      or not parts[1].isdigit()
+      or parts[2] not in kinds
+      or not parts[3].isdigit()
+  ):
+    await message.answer(usage)
+    return
+
+  action, target_id, kind, raw_value = (
+      parts[0], int(parts[1]), parts[2], parts[3]
+  )
+  value = int(raw_value)
+  if action in ("add", "sub") and value <= 0:
+    await message.answer("❌ Для add/sub укажи число больше нуля.")
+    return
+
+  admin_token_delta = 0
+  async with connect() as db:
+    await ensure_user(db, target_id)
+
+    if kind in ("lottery", "tokens"):
+      column = "lottery_wins" if kind == "lottery" else "tokens"
+      async with db.execute(
+          f"SELECT COALESCE({column}, 0) FROM users WHERE user_id = ?",
+          (target_id,),
+      ) as cur:
+        old_value = (await cur.fetchone())[0]
+      if action == "set":
+        new_value = value
+      elif action == "add":
+        new_value = old_value + value
+      else:
+        new_value = max(0, old_value - value)
+      await db.execute(
+          f"UPDATE users SET {column} = ? WHERE user_id = ?",
+          (new_value, target_id),
+      )
+      if kind == "tokens":
+        admin_token_delta = new_value - old_value
+
+    elif kind == "roulette":
+      await db.execute(
+          "INSERT OR IGNORE INTO roulette_state (user_id) VALUES (?)",
+          (target_id,),
+      )
+      async with db.execute(
+          "SELECT COALESCE(wins, 0), COALESCE(games, 0) "
+          "FROM roulette_state WHERE user_id = ?",
+          (target_id,),
+      ) as cur:
+        row = await cur.fetchone()
+      old_value, games = row[0], row[1]
+      if action == "set":
+        new_value = value
+      elif action == "add":
+        new_value = old_value + value
+      else:
+        new_value = max(0, old_value - value)
+      # Не допускаем в /check отрицательное число поражений.
+      games = max(games, new_value)
+      await db.execute(
+          "UPDATE roulette_state SET wins = ?, games = ? WHERE user_id = ?",
+          (new_value, games, target_id),
+      )
+
+    else:  # refs: меняем только админскую добавку, реальные рефералы не трогаем
+      async with db.execute(
+          "SELECT COALESCE(ref_extra, 0) FROM users WHERE user_id = ?",
+          (target_id,),
+      ) as cur:
+        old_value = (await cur.fetchone())[0]
+      if action == "set":
+        new_value = value
+      elif action == "add":
+        new_value = old_value + value
+      else:
+        new_value = max(0, old_value - value)
+      await db.execute(
+          "UPDATE users SET ref_extra = ? WHERE user_id = ?",
+          (new_value, target_id),
+      )
+
+    await db.commit()
+
+  if admin_token_delta:
+    await stats_add("given_tokens", admin_token_delta)
+
+  names = {
+      "lottery": "побед в лотерее",
+      "roulette": "побед в рулетке",
+      "refs": "добавленных админом рефералов",
+      "tokens": "токенов",
+  }
+  await message.answer(
+      f"✅ <code>{target_id}</code>: теперь <b>{new_value}</b> "
+      f"{names[kind]}."
+  )
+
+
+@router.message(Command("mod"))
+async def cmd_mod(message: Message, command: CommandObject, bot: Bot):
+  if await deny(message):
+    return
+  parts = (command.args or "").split()
+  if not parts:
+    await message.answer(
+        "👮 <b>Модераторы</b>\n\n"
+        "<code>/mod add [ID] [за команду] [в сутки]</code>\n"
+        "<code>/mod limit [ID] [за команду] [в сутки]</code>\n"
+        "<code>/mod del [ID]</code>\n<code>/mod list</code>"
+    )
+    return
+  action = parts[0].lower()
+  if action in ("add", "limit"):
+    if len(parts) != 4 or not all(x.isdigit() for x in parts[1:]):
+      await message.answer(f"ℹ️ <code>/mod {action} [ID] [за команду] [в сутки]</code>")
+      return
+    target_id, per_command, daily = map(int, parts[1:])
+    if target_id == ADMIN_ID or per_command <= 0 or daily <= 0 or per_command > daily:
+      await message.answer("❌ Проверь ID и лимиты. Лимит команды должен быть больше 0 и не больше суточного.")
+      return
+    now = kyiv_now_naive().strftime(DT_FORMAT)
+    async with connect() as db:
+      await db.execute(
+          "INSERT INTO moderators (user_id, per_command_limit, daily_limit, active, created_at) "
+          "VALUES (?, ?, ?, 1, ?) ON CONFLICT(user_id) DO UPDATE SET "
+          "per_command_limit=excluded.per_command_limit, daily_limit=excluded.daily_limit, active=1",
+          (target_id, per_command, daily, now),
+      )
+      await db.commit()
+    await message.answer(f"✅ Модератор <code>{target_id}</code>.\nЗа команду: <b>{per_command}</b>\nВ сутки: <b>{daily}</b>")
+    await safe_send(bot, target_id, f"👮 <b>Вы назначены модератором.</b>\nЗа команду: <b>{per_command}</b>\nВ сутки: <b>{daily}</b>\nВыдача: <code>/t [количество] [ID]</code>")
+    return
+  if action == "del":
+    if len(parts) != 2 or not parts[1].isdigit():
+      await message.answer("ℹ️ <code>/mod del [ID]</code>")
+      return
+    target_id = int(parts[1])
+    async with connect() as db:
+      cur = await db.execute("UPDATE moderators SET active = 0 WHERE user_id = ?", (target_id,))
+      await db.commit()
+    await message.answer("✅ Права модератора сняты." if cur.rowcount else "❌ Модератор не найден.")
+    if cur.rowcount:
+      await safe_send(bot, target_id, "ℹ️ Администратор снял с вас права модератора.")
+    return
+  if action == "list":
+    today = kyiv_now_naive().date().isoformat()
+    async with connect() as db:
+      async with db.execute(
+          "SELECT m.user_id, m.per_command_limit, m.daily_limit, "
+          "COALESCE(SUM(CASE WHEN g.local_day = ? THEN g.amount ELSE 0 END), 0) "
+          "FROM moderators m LEFT JOIN moderator_grants g ON g.moderator_id=m.user_id "
+          "WHERE m.active=1 GROUP BY m.user_id ORDER BY m.user_id", (today,)
+      ) as cur:
+        rows = await cur.fetchall()
+    if not rows:
+      await message.answer("👮 Активных модераторов нет.")
+      return
+    text = "👮 <b>Активные модераторы</b>\n\n" + "\n".join(
+        f"• <code>{uid}</code>, команда: {one}, сегодня: {used}/{daily}"
+        for uid, one, daily, used in rows
+    )
+    await message.answer(text)
+    return
+  await message.answer("❌ Неизвестное действие. Используй <code>/mod</code>.")
+
+
+@router.message(Command("modinfo"))
+async def cmd_modinfo(message: Message):
+  limits = await get_moderator_limits(message.from_user.id)
+  if not limits:
+    await message.answer("⛔️ У тебя нет прав модератора.")
+    return
+  per_command, daily = map(int, limits)
+  day = kyiv_now_naive().date().isoformat()
+  used = await moderator_usage_for_day(message.from_user.id, day)
+  await message.answer(
+      f"👮 <b>Лимиты модератора</b>\n\nЗа команду: <b>{per_command}</b>\n"
+      f"Сегодня: <b>{used}/{daily}</b>\nОсталось: <b>{max(0, daily-used)}</b>"
+  )
+
+
+@router.message(Command("modstats"))
+async def cmd_modstats(message: Message, command: CommandObject):
+  if await deny(message):
+    return
+  arg = (command.args or "").strip()
+  if not arg.isdigit():
+    await message.answer("ℹ️ <code>/modstats [ID модератора]</code>")
+    return
+  moderator_id = int(arg)
+  today = kyiv_now_naive().date().isoformat()
+  async with connect() as db:
+    async with db.execute(
+        "SELECT per_command_limit, daily_limit, active FROM moderators WHERE user_id = ?", (moderator_id,)
+    ) as cur:
+      mod = await cur.fetchone()
+    if not mod:
+      await message.answer("❌ Такой модератор не найден.")
+      return
+    async with db.execute(
+        "SELECT COALESCE(SUM(CASE WHEN local_day=? THEN amount ELSE 0 END),0), "
+        "COALESCE(SUM(amount),0), COUNT(*) FROM moderator_grants WHERE moderator_id=?",
+        (today, moderator_id),
+    ) as cur:
+      today_total, all_total, operations = await cur.fetchone()
+    async with db.execute(
+        "SELECT target_id, amount, created_at FROM moderator_grants "
+        "WHERE moderator_id=? AND local_day=? ORDER BY id DESC LIMIT 50", (moderator_id, today)
+    ) as cur:
+      today_rows = await cur.fetchall()
+    async with db.execute(
+        "SELECT target_id, amount, created_at FROM moderator_grants "
+        "WHERE moderator_id=? ORDER BY id DESC LIMIT 30", (moderator_id,)
+    ) as cur:
+      all_rows = await cur.fetchall()
+  per_command, daily, active = mod
+  text = (
+      f"👮 <b>Статистика модератора</b>\nID: <code>{moderator_id}</code>\n"
+      f"Статус: {'активен' if active else 'снят'}\nЗа команду: <b>{per_command}</b>\n"
+      f"Суточный лимит: <b>{daily}</b>\n\n📅 Сегодня: <b>{today_total}/{daily}</b>\n"
+      f"📊 За всё время: <b>{all_total}</b>\nВыдач: <b>{operations}</b>"
+  )
+  text += "\n\n📋 <b>Сегодня кому и сколько:</b>"
+  if today_rows:
+    for target_id, amount, created_at in today_rows:
+      dt = parse_dt(created_at)
+      text += f"\n• {(dt.strftime('%H:%M') if dt else created_at)} | <code>{target_id}</code>: <b>+{amount}</b>"
+  else:
+    text += "\n• выдач не было"
+  text += "\n\n🕓 <b>Последние выдачи за всё время:</b>"
+  if all_rows:
+    for target_id, amount, created_at in all_rows:
+      dt = parse_dt(created_at)
+      text += f"\n• {(dt.strftime('%d.%m.%Y %H:%M') if dt else created_at)} | <code>{target_id}</code>: <b>+{amount}</b>"
+  else:
+    text += "\n• выдач не было"
+  await message.answer(text)
+
+
+@router.message(Command("ogr"))
+async def cmd_ogr(message: Message, command: CommandObject, bot: Bot):
+  if await deny(message):
+    return
+  parts = (command.args or "").split()
+  if not parts or not parts[0].isdigit():
+    await message.answer("ℹ️ <code>/ogr [ID] [причина]</code>\nОграничение на 24 часа.")
+    return
+  target_id = int(parts[0])
+  reason = " ".join(parts[1:]).strip() or "не указана"
+  if target_id == ADMIN_ID:
+    await message.answer("❌ Нельзя ограничить администратора.")
+    return
+  now = datetime.datetime.now()
+  until = now + datetime.timedelta(days=1)
+  async with connect() as db:
+    await ensure_user(db, target_id)
+    await db.execute(
+        "UPDATE users SET restricted_until=?, restriction_reason=? WHERE user_id=?",
+        (until.strftime(DT_FORMAT), reason, target_id),
+    )
+    await db.commit()
+  local_until = datetime.datetime.now(LOCAL_TZ) + datetime.timedelta(days=1)
+  formatted = local_until.strftime("%d.%m.%Y %H:%M")
+  await message.answer(f"🔒 <code>{target_id}</code> ограничен на 24 часа.\nДо: <b>{formatted}</b> по Киеву\nПричина: <b>{esc(reason)}</b>")
+  await safe_send(bot, target_id, f"🔒 <b>Обмены и покупки ограничены на 24 часа.</b>\nДо: <b>{formatted}</b> по Киеву\nПричина: <b>{esc(reason)}</b>\n\n{APPEAL_TEXT}")
+
+
+@router.message(Command("unogr"))
+async def cmd_unogr(message: Message, command: CommandObject, bot: Bot):
+  if await deny(message):
+    return
+  arg = (command.args or "").strip()
+  if not arg.isdigit():
+    await message.answer("ℹ️ <code>/unogr [ID]</code>")
+    return
+  target_id = int(arg)
+  async with connect() as db:
+    await ensure_user(db, target_id)
+    await db.execute(
+        "UPDATE users SET restricted_until=NULL, restriction_reason=NULL WHERE user_id=?", (target_id,)
+    )
+    await db.commit()
+  await message.answer(f"✅ Ограничение у <code>{target_id}</code> снято.")
+  await safe_send(bot, target_id, "✅ Администратор снял с вас ограничение на обмены и покупки.")
+
+
+@router.message(Command("promocheck"))
+async def cmd_promocheck(message: Message, command: CommandObject):
+  if await deny(message):
+    return
+  code = (command.args or "").strip()
+  if not code:
+    await message.answer("ℹ️ <code>/promocheck [название промокода]</code>")
+    return
+  async with connect() as db:
+    async with db.execute(
+        "SELECT code, reward_type, reward_value, COALESCE(max_uses,0), "
+        "COALESCE(used_count,0), created_at, exhausted_at FROM promocodes "
+        "WHERE LOWER(code)=LOWER(?)", (code,)
+    ) as cur:
+      promo = await cur.fetchone()
+  if not promo:
+    await message.answer("❌ Такой промокод не найден.")
+    return
+  real_code, reward_type, reward_value, max_uses, used, created_at, exhausted_at = promo
+  reward = f"{reward_value} токенов" if reward_type == "tokens" else f"Премиум на {reward_value} дней"
+  usage = f"{used}/{max_uses}" if max_uses else f"{used}/безлимит"
+  remaining = "безлимит" if not max_uses else str(max(0, max_uses-used))
+  expired = bool(max_uses and used >= max_uses)
+  created_dt = parse_dt(created_at) if created_at else None
+  exhausted_dt = parse_dt(exhausted_at) if exhausted_at else None
+  created_text = created_dt.strftime("%d.%m.%Y %H:%M") if created_dt else "не записывалось"
+  if exhausted_dt:
+    exhausted_text = exhausted_dt.strftime("%d.%m.%Y %H:%M")
+  elif expired:
+    exhausted_text = "точное время неизвестно, промокод истёк до обновления"
+  else:
+    exhausted_text = "ещё не истёк"
+  await message.answer(
+      f"🎟 <b>Проверка промокода</b>\n\nКод: <code>{esc(real_code)}</code>\n"
+      f"Награда: <b>{esc(reward)}</b>\nСтатус: {'⛔️ истёк' if expired else '✅ активен'}\n"
+      f"Использовано: <b>{usage}</b>\nОсталось: <b>{remaining}</b>\n"
+      f"Создан: <b>{created_text}</b>\nИстёк: <b>{exhausted_text}</b>\n\nВремя по Киеву."
+  )
+
+
 @router.message(Command("people"))
 async def cmd_people(message: Message):
   if await deny(message):
@@ -2097,7 +2771,8 @@ async def cmd_people(message: Message):
     ) as c:
       total_tokens = (await c.fetchone())[0]
     async with db.execute(
-        "SELECT user_id, tokens FROM users WHERE tokens > 0"
+        "SELECT user_id, tokens FROM users u WHERE tokens > 0"
+        " AND NOT EXISTS (SELECT 1 FROM top_hidden h WHERE h.user_id = u.user_id)"
         " ORDER BY tokens DESC LIMIT 5"
     ) as c:
       top5 = await c.fetchall()
@@ -2120,7 +2795,7 @@ async def cmd_people(message: Message):
       f"💎 Уникальных подписок: <b>{uprem_count}</b>\n"
       f"🪙 Всего токенов у всех: <b>{total_tokens}</b>\n\n"
       "🏆 <b>Топ-5 по токенам:</b>\n" + top_lines + "\n\n"
-      "📊 <b>Выдано администратором:</b>\n"
+      "📊 <b>Выдано администратором (нетто):</b>\n"
       f"  🪙 Токенов: <b>{g_tok}</b>\n"
       f"  💎 Уникальных токенов: <b>{g_y}</b>\n"
       f"  📦 Фулловых токенов: <b>{g_f}</b>\n"
@@ -2228,6 +2903,21 @@ async def cmd_info(message: Message):
   await message.answer(
       "📋 <b>Все админ-команды</b>\n\n"
 
+      "━━━ 👮 Модераторы ━━━\n"
+      "<code>/mod add [ID] [за команду] [в сутки]</code> — назначить\n"
+      "<code>/mod limit [ID] [за команду] [в сутки]</code> — изменить лимиты\n"
+      "<code>/mod del [ID]</code> — снять модератора\n"
+      "<code>/mod list</code> — список\n"
+      "<code>/modstats [ID]</code> — статистика выдач\n"
+      "<code>/modinfo</code> — остаток лимита модератора\n\n"
+
+      "━━━ 🔒 Ограничения ━━━\n"
+      "<code>/ogr [ID] [причина]</code> — ограничить на 24 часа\n"
+      "<code>/unogr [ID]</code> — снять ограничение\n\n"
+
+      "━━━ 🎟 Промокоды ━━━\n"
+      "<code>/promocheck [код]</code> — использования и время окончания\n\n"
+
       "━━━ 🪙 Токены ━━━\n"
       "<code>/t [сколько] [ID]</code> — выдать обычные токены\n"
       "<code>/untoken [ID] [сколько]</code> — забрать обычные токены\n"
@@ -2242,6 +2932,22 @@ async def cmd_info(message: Message):
       "<code>/unpremium [ID]</code> — снять Премиум-подписку\n"
       "<code>/upremium [дни] [ID]</code> — выдать Уникальную подписку\n"
       "<code>/uunpremium [ID]</code> — снять Уникальную подписку\n\n"
+
+      "━━━ 📊 Статистика ━━━\n"
+      "<code>/people</code> — статистика бота и нетто-выдача администратора\n"
+      "<code>/astats sub [тип] [число]</code> — вычесть ошибочную выдачу\n"
+      "<code>/astats add [тип] [число]</code> — добавить пропущенную выдачу\n"
+      "<code>/astats set [тип] [число]</code> — установить точное значение\n"
+      "Типы: <code>tokens, ytokens, ftokens, premium, upremium</code>\n\n"
+
+      "━━━ 🏆 Управление топами ━━━\n"
+      "<code>/topadmin hide [ID]</code> — скрыть из всех топов\n"
+      "<code>/topadmin show [ID]</code> — вернуть во все топы\n"
+      "<code>/topadmin list</code> — список скрытых ID\n"
+      "<code>/topadmin add [ID] [тип] [число]</code> — добавить показатель\n"
+      "<code>/topadmin sub [ID] [тип] [число]</code> — убрать показатель\n"
+      "<code>/topadmin set [ID] [тип] [число]</code> — установить показатель\n"
+      "Типы: <code>lottery, roulette, refs, tokens</code>\n\n"
 
       "━━━ ✨ Аура ━━━\n"
       "<code>/aura add [ID] [lottery/roulette/shop] [%] [срок] [Название]</code>\n"
@@ -2595,8 +3301,9 @@ async def show_specific_top(callback: CallbackQuery):
       unit = t("top_unit_refs", lang)
     elif top_type == "lottery":
       async with db.execute(
-          "SELECT user_id, is_premium, COALESCE(lottery_wins, 0) AS lw FROM"
-          " users WHERE lw > 0 ORDER BY lw DESC LIMIT 10"
+          "SELECT u.user_id, u.is_premium, COALESCE(u.lottery_wins, 0) AS lw"
+          " FROM users u WHERE lw > 0 AND NOT EXISTS (SELECT 1 FROM top_hidden h"
+          " WHERE h.user_id = u.user_id) ORDER BY lw DESC LIMIT 10"
       ) as cursor:
         rows = await cursor.fetchall()
       title = t("top_lot_title", lang)
@@ -2605,6 +3312,7 @@ async def show_specific_top(callback: CallbackQuery):
       async with db.execute(
           "SELECT u.user_id, u.is_premium, COALESCE(r.wins, 0) AS w FROM users"
           " u JOIN roulette_state r ON u.user_id = r.user_id WHERE w > 0"
+          " AND NOT EXISTS (SELECT 1 FROM top_hidden h WHERE h.user_id = u.user_id)"
           " ORDER BY w DESC LIMIT 10"
       ) as cursor:
         rows = await cursor.fetchall()
@@ -2693,7 +3401,7 @@ async def sub_buybot_cb(callback: CallbackQuery):
   kb = InlineKeyboardMarkup(
       inline_keyboard=[
           [InlineKeyboardButton(text="📩 @ucu52", url="https://t.me/ucu52")],
-          [InlineKeyboardButton(text=t("sub_btn_back", lang), callback_data="sub_back")],
+          [InlineKeyboardButton(text=t("special_btn_back", lang), callback_data="special_back")],
       ]
   )
   text = t("sub_buybot_text", lang)
@@ -2711,7 +3419,6 @@ async def sub_back_cb(callback: CallbackQuery):
       inline_keyboard=[
           [InlineKeyboardButton(text=t("sub_btn_premium", lang), callback_data="sub_premium")],
           [InlineKeyboardButton(text=t("sub_btn_unique", lang), callback_data="sub_unique")],
-          [InlineKeyboardButton(text=t("sub_btn_buybot", lang), callback_data="sub_buybot")],
       ]
   )
   try:
@@ -2719,6 +3426,47 @@ async def sub_back_cb(callback: CallbackQuery):
   except Exception:
     await callback.message.answer(t("subs_menu", lang), reply_markup=kb)
   await callback.answer()
+
+
+@router.callback_query(F.data == "special_video")
+async def special_video_cb(callback: CallbackQuery):
+  lang = await get_lang(callback.from_user.id)
+  kb = InlineKeyboardMarkup(
+      inline_keyboard=[
+          [InlineKeyboardButton(text="📹 Пример видео / Video example",
+                                url="https://t.me/JmcDeveloper/19")],
+          [InlineKeyboardButton(text="📩 Отправить доказательство / Submit proof",
+                                url="https://t.me/JmcDeveloper?direct")],
+          [InlineKeyboardButton(text="@FunWc", url="https://t.me/FunWc")],
+          [InlineKeyboardButton(text=t("special_btn_back", lang),
+                                callback_data="special_back")],
+      ]
+  )
+  text = t("special_video_text", lang)
+  try:
+    await callback.message.edit_text(text, reply_markup=kb, disable_web_page_preview=True)
+  except Exception:
+    await callback.message.answer(text, reply_markup=kb, disable_web_page_preview=True)
+  await callback.answer()
+
+
+@router.callback_query(F.data == "special_back")
+async def special_back_cb(callback: CallbackQuery):
+  lang = await get_lang(callback.from_user.id)
+  kb = InlineKeyboardMarkup(
+      inline_keyboard=[
+          [InlineKeyboardButton(text=t("special_btn_bot", lang), callback_data="sub_buybot")],
+          [InlineKeyboardButton(text=t("special_btn_video", lang), callback_data="special_video")],
+      ]
+  )
+  try:
+    await callback.message.edit_text(t("special_menu", lang), reply_markup=kb)
+  except Exception:
+    await callback.message.answer(t("special_menu", lang), reply_markup=kb)
+  await callback.answer()
+
+
+
 
 
 # --- КАК ПОЛУЧИТЬ ТОКЕНЫ ---
@@ -3411,6 +4159,154 @@ async def lottery_join(callback: CallbackQuery):
       task.add_done_callback(_bg_tasks.discard)
 
 
+# --- КУПЛЕННЫЕ ФУЛЫ ---
+
+
+async def save_purchased_full(
+    db, user_id: int, product_id: int, title: str, link: str, source: str
+) -> None:
+  purchased_at = datetime.datetime.now().strftime(DT_FORMAT)
+  await db.execute(
+      """
+      INSERT INTO purchased_fulls
+          (user_id, product_id, title, link, source, purchased_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, product_id) DO UPDATE SET
+          title = excluded.title,
+          link = excluded.link,
+          source = excluded.source,
+          purchased_at = excluded.purchased_at
+      """,
+      (user_id, product_id, title, link, source, purchased_at),
+  )
+
+
+def purchased_source_text(source: str, lang: str) -> str:
+  ru = {
+      "tokens": "Куплено за токены",
+      "premium": "Получено по Премиум-подписке",
+      "full_token": "Куплено за фулловый токен",
+  }
+  en = {
+      "tokens": "Purchased with tokens",
+      "premium": "Received with Premium",
+      "full_token": "Purchased with a Full Token",
+  }
+  return (ru if lang == "ru" else en).get(source, "Куплено" if lang == "ru" else "Purchased")
+
+
+async def render_purchased_fulls(event, user_id: int, page: int = 0) -> None:
+  lang = await get_lang(user_id)
+  page_size = 15
+  async with connect() as db:
+    async with db.execute(
+        "SELECT COUNT(*) FROM purchased_fulls WHERE user_id = ?", (user_id,)
+    ) as cur:
+      total = int((await cur.fetchone())[0])
+    max_page = max(0, (total - 1) // page_size)
+    page = min(max(0, page), max_page)
+    async with db.execute(
+        "SELECT id, title FROM purchased_fulls WHERE user_id = ? "
+        "ORDER BY id DESC LIMIT ? OFFSET ?",
+        (user_id, page_size, page * page_size),
+    ) as cur:
+      rows = await cur.fetchall()
+  title = "📁 <b>Купленные фулы</b>" if lang == "ru" else "📁 <b>Purchased Fulls</b>"
+  if not rows:
+    title += ("\n\n📭 Список пока пуст." if lang == "ru" else "\n\n📭 The list is empty.")
+  elif max_page:
+    title += (f"\n\nСтраница {page + 1}/{max_page + 1}" if lang == "ru" else f"\n\nPage {page + 1}/{max_page + 1}")
+  buttons = [[InlineKeyboardButton(text=f"📁 {item_title}"[:60], callback_data=f"pf:view:{item_id}")] for item_id, item_title in rows]
+  nav = []
+  if page > 0:
+    nav.append(InlineKeyboardButton(text="⬅️", callback_data=f"pf:list:{page - 1}"))
+  if page < max_page:
+    nav.append(InlineKeyboardButton(text="➡️", callback_data=f"pf:list:{page + 1}"))
+  if nav:
+    buttons.append(nav)
+  markup = InlineKeyboardMarkup(inline_keyboard=buttons)
+  if isinstance(event, CallbackQuery):
+    try:
+      await event.message.edit_text(title, reply_markup=markup, disable_web_page_preview=True)
+    except TelegramBadRequest:
+      await event.message.answer(title, reply_markup=markup, disable_web_page_preview=True)
+  else:
+    await event.answer(title, reply_markup=markup, disable_web_page_preview=True)
+
+
+@router.callback_query(F.data == "purchased_fulls")
+async def purchased_fulls_open(callback: CallbackQuery):
+  await render_purchased_fulls(callback, callback.from_user.id)
+  await callback.answer()
+
+
+@router.callback_query(F.data.startswith("pf:list:"))
+async def purchased_fulls_page(callback: CallbackQuery):
+  try:
+    page = int(callback.data.rsplit(":", 1)[1])
+  except (ValueError, IndexError):
+    page = 0
+  await render_purchased_fulls(callback, callback.from_user.id, page)
+  await callback.answer()
+
+
+@router.callback_query(F.data.startswith("pf:view:"))
+async def purchased_full_view(callback: CallbackQuery):
+  user_id = callback.from_user.id
+  lang = await get_lang(user_id)
+  try:
+    item_id = int(callback.data.rsplit(":", 1)[1])
+  except (ValueError, IndexError):
+    await callback.answer("❌ Ошибка.", show_alert=True)
+    return
+  async with connect() as db:
+    async with db.execute(
+        "SELECT title, link, source, purchased_at FROM purchased_fulls "
+        "WHERE id = ? AND user_id = ?", (item_id, user_id)
+    ) as cur:
+      item = await cur.fetchone()
+  if not item:
+    await callback.answer("❌ Покупка не найдена." if lang == "ru" else "❌ Purchase not found.", show_alert=True)
+    return
+  title, link, source, purchased_at = item
+  dt = parse_dt(purchased_at)
+  date_text = dt.strftime("%d.%m.%Y %H:%M") if dt else purchased_at
+  if lang == "ru":
+    text = f"📁 <b>{esc(title)}</b>\n\n💳 {esc(purchased_source_text(source, lang))}\n📅 {esc(date_text)}\n\n🔗 <b>Ссылка:</b>\n{hidden_link(link)}"
+    delete_text, back_text = "🗑 Удалить из списка", "⬅️ Назад"
+  else:
+    text = f"📁 <b>{esc(title)}</b>\n\n💳 {esc(purchased_source_text(source, lang))}\n📅 {esc(date_text)}\n\n🔗 <b>Link:</b>\n{hidden_link(link)}"
+    delete_text, back_text = "🗑 Remove from list", "⬅️ Back"
+  markup = InlineKeyboardMarkup(inline_keyboard=[
+      [InlineKeyboardButton(text=delete_text, callback_data=f"pf:delete:{item_id}")],
+      [InlineKeyboardButton(text=back_text, callback_data="pf:list:0")],
+  ])
+  try:
+    await callback.message.edit_text(text, reply_markup=markup, disable_web_page_preview=True)
+  except TelegramBadRequest:
+    await callback.message.answer(text, reply_markup=markup, disable_web_page_preview=True)
+  await callback.answer()
+
+
+@router.callback_query(F.data.startswith("pf:delete:"))
+async def purchased_full_delete(callback: CallbackQuery):
+  user_id = callback.from_user.id
+  lang = await get_lang(user_id)
+  try:
+    item_id = int(callback.data.rsplit(":", 1)[1])
+  except (ValueError, IndexError):
+    await callback.answer("❌ Ошибка.", show_alert=True)
+    return
+  async with connect() as db:
+    cur = await db.execute(
+        "DELETE FROM purchased_fulls WHERE id = ? AND user_id = ?", (item_id, user_id)
+    )
+    await db.commit()
+  text = ("✅ Удалено из вашего списка." if lang == "ru" else "✅ Removed from your list.") if cur.rowcount else ("❌ Покупка не найдена." if lang == "ru" else "❌ Purchase not found.")
+  await callback.answer(text, show_alert=True)
+  await render_purchased_fulls(callback, user_id)
+
+
 # --- МАГАЗИН ---
 
 
@@ -3495,6 +4391,7 @@ async def pay_with_tokens(callback: CallbackQuery, bot: Bot, p_id: int) -> bool:
         "SELECT COALESCE(tokens, 0) FROM users WHERE user_id = ?", (user_id,)
     ) as c:
       new_tokens = (await c.fetchone())[0]
+    await save_purchased_full(db, user_id, p_id, title, link, "tokens")
     await db.commit()
 
   lang = await get_lang(user_id)
@@ -3645,6 +4542,7 @@ async def process_buy(callback: CallbackQuery, bot: Bot):
           " WHERE user_id = ?",
           (user_id,),
       )
+      await save_purchased_full(db, user_id, p_id, title, link, "premium")
       await db.commit()
       lang = await get_lang(user_id)
       await callback.message.answer(
@@ -3729,6 +4627,7 @@ async def process_buy_full(callback: CallbackQuery):
         "UPDATE products SET buyers_count = buyers_count + 1 WHERE id = ?",
         (p_id,),
     )
+    await save_purchased_full(db, user_id, p_id, title, link, "full_token")
     await db.commit()
 
   try:
@@ -4176,10 +5075,12 @@ async def menu_router(message: Message, bot: Bot, state: FSMContext):
     else:
       aura_status = t("profile_aura_no", lang)
 
+    purchased_text = "📁 Купленные фулы" if lang == "ru" else "📁 Purchased Fulls"
     keyboard = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(
-            text=t("btn_promo", lang), callback_data="enter_promocode"
-        )]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("btn_promo", lang), callback_data="enter_promocode")],
+            [InlineKeyboardButton(text=purchased_text, callback_data="purchased_fulls")],
+        ]
     )
     units = "шт." if lang == "ru" else "pcs."
     await message.answer(
@@ -4280,7 +5181,6 @@ async def menu_router(message: Message, bot: Bot, state: FSMContext):
         inline_keyboard=[
             [InlineKeyboardButton(text=t("sub_btn_premium", lang), callback_data="sub_premium")],
             [InlineKeyboardButton(text=t("sub_btn_unique", lang), callback_data="sub_unique")],
-            [InlineKeyboardButton(text=t("sub_btn_buybot", lang), callback_data="sub_buybot")],
         ]
     )
     await message.answer(t("subs_menu", lang), reply_markup=kb)
@@ -4295,6 +5195,15 @@ async def menu_router(message: Message, bot: Bot, state: FSMContext):
   elif text in (t("btn_roulette", lang), t("btn_roulette", "ru"), t("btn_roulette", "en")):
     await state.set_state(RouletteState.bet)
     await message.answer(await roulette_intro_text(user_id, lang))
+
+  elif text in (t("btn_special", lang), t("btn_special", "ru"), t("btn_special", "en")):
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=t("special_btn_bot", lang), callback_data="sub_buybot")],
+            [InlineKeyboardButton(text=t("special_btn_video", lang), callback_data="special_video")],
+        ]
+    )
+    await message.answer(t("special_menu", lang), reply_markup=kb)
 
   elif text in (t("btn_admin", lang), t("btn_admin", "ru"), t("btn_admin", "en")):
     if user_id != ADMIN_ID:
@@ -4407,7 +5316,7 @@ async def process_give_amount(message: Message, state: FSMContext, bot: Bot):
   await state.clear()
   icon, label, grant = GIVE_KINDS[kind]
   try:
-    await grant(target_id, amount)
+    await grant(target_id, amount, track_admin=True)
   except Exception as e:
     logging.exception("Ошибка выдачи через админ-панель")
     await message.answer(f"❌ Ошибка выдачи: {esc(e)}")
@@ -4560,13 +5469,20 @@ async def process_promo_uses(message: Message, state: FSMContext, bot: Bot):
   async with connect() as db:
     await db.execute(
         """
-        INSERT INTO promocodes (code, reward_type, reward_value, max_uses, used_count)
-        VALUES (?, ?, ?, ?, 0)
-        ON CONFLICT(code) DO UPDATE SET reward_type = ?, reward_value = ?, max_uses = ?
+        INSERT INTO promocodes
+            (code, reward_type, reward_value, max_uses, used_count, created_at, exhausted_at)
+        VALUES (?, ?, ?, ?, 0, ?, NULL)
+        ON CONFLICT(code) DO UPDATE SET
+            reward_type = excluded.reward_type,
+            reward_value = excluded.reward_value,
+            max_uses = excluded.max_uses,
+            used_count = 0,
+            created_at = excluded.created_at,
+            exhausted_at = NULL
         """,
-        (code, reward_type, reward_value, max_uses,
-         reward_type, reward_value, max_uses),
+        (code, reward_type, reward_value, max_uses, kyiv_now_naive().strftime(DT_FORMAT)),
     )
+    await db.execute("DELETE FROM promo_activations WHERE LOWER(code)=LOWER(?)", (code,))
     await db.commit()
 
   uses_text = f"{max_uses} раз" if max_uses > 0 else "Безлимитно"
@@ -5384,7 +6300,7 @@ async def get_restriction(user_id: int):
     return None
   if until <= datetime.datetime.now():
     await ex_exec(
-        "UPDATE users SET restricted_until = NULL WHERE user_id = ?",
+        "UPDATE users SET restricted_until = NULL, restriction_reason = NULL WHERE user_id = ?",
         (user_id,),
     )
     return None
@@ -5513,6 +6429,22 @@ async def ex_new_want(message: Message, state: FSMContext):
     await message.answer(t("ex_want_ask", lang))
     return
   await state.update_data(want=text)
+  await state.set_state(NewOfferState.description)
+  await message.answer(
+      t("ex_description_ask", lang),
+      reply_markup=ex_kb([[(t("ex_btn_cancel", lang), "ex:cancel")]]),
+  )
+
+
+@router.message(StateFilter(NewOfferState.description))
+async def ex_new_description(message: Message, state: FSMContext):
+  lang = await get_lang(message.from_user.id)
+  raw = txt(message)
+  if not raw:
+    await message.answer(t("ex_description_ask", lang))
+    return
+  description = None if raw == "-" else raw[:500]
+  await state.update_data(description=description)
   await state.set_state(NewOfferState.link)
   await message.answer(
       t("ex_link_ask", lang, rule=t("ex_link_rule", lang)),
@@ -5530,14 +6462,16 @@ async def ex_new_link(message: Message, state: FSMContext):
   data = await state.get_data()
   await state.clear()
   _, offer_id = await ex_exec(
-      "INSERT INTO ex_offers (owner_id, give, want, owner_link, search,"
-      " created) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO ex_offers (owner_id, give, want, description, owner_link,"
+      " search, created) VALUES (?, ?, ?, ?, ?, ?, ?)",
       (
           message.from_user.id,
           data["give"],
           data["want"],
+          data.get("description"),
           link,
-          (data["give"] + " " + data["want"]).lower(),
+          (data["give"] + " " + data["want"] + " "
+           + (data.get("description") or "")).lower(),
           int(datetime.datetime.now().timestamp()),
       ),
   )
@@ -5655,6 +6589,8 @@ async def ex_view(callback: CallbackQuery):
   if o["status"] == "open":
     text = t("ex_view_open", lang, id=o['id'], give=esc(o['give']),
              want=esc(o['want']), n=EXCHANGE_COST)
+    if o["description"]:
+      text += f"\n\n{t('ex_description_label', lang)}\n{esc(o['description'])}"
     if verified:
       text += "\n\n" + t("ex_verified_badge", lang)
     if admin:
@@ -5678,15 +6614,20 @@ async def ex_view(callback: CallbackQuery):
       ])
   elif uid == o["owner_id"]:
     text = t("ex_view_done_own", lang, id=o['id'], uid=o['taker_id'], link=esc(o['taker_link']))
+    if o["description"]:
+      text += f"\n\n{t('ex_description_label', lang)}\n{esc(o['description'])}"
     kb = report_kb
   elif uid == o["taker_id"]:
     text = t("ex_view_done_take", lang, id=o['id'], uid=o['owner_id'], link=esc(o['owner_link']))
+    if o["description"]:
+      text += f"\n\n{t('ex_description_label', lang)}\n{esc(o['description'])}"
     kb = report_kb
   elif admin:
     text = (
         f"✅ <b>Exchange #{o['id']} (done)</b>\n"
-        f"{esc(o['give'])} → {esc(o['want'])}\n\n"
-        f"👤 Owner: <code>{o['owner_id']}</code>\n{esc(o['owner_link'])}\n\n"
+        f"{esc(o['give'])} → {esc(o['want'])}\n"
+        + (f"\n📝 Description:\n{esc(o['description'])}\n" if o["description"] else "")
+        + f"\n👤 Owner: <code>{o['owner_id']}</code>\n{esc(o['owner_link'])}\n\n"
         f"🤝 Taker: <code>{o['taker_id']}</code>\n{esc(o['taker_link'])}"
     )
     kb = ex_kb([[("⬅️", "ex:list:0")]])
@@ -5726,6 +6667,8 @@ async def ex_verify_cb(callback: CallbackQuery):
     verified = bool(new_v)
     text = t("ex_view_open", lang, id=o['id'], give=esc(o['give']),
              want=esc(o['want']), n=EXCHANGE_COST)
+    if o["description"]:
+      text += f"\n\n{t('ex_description_label', lang)}\n{esc(o['description'])}"
     if verified:
       text += "\n\n" + t("ex_verified_badge", lang)
     admin_lbl = "🛠 <b>Админ:</b>"
@@ -5862,6 +6805,11 @@ async def ex_take(callback: CallbackQuery, state: FSMContext):
       if lang == "en" else
       f"Обмен #{offer_id}: <b>{esc(o['give'])}</b> → <b>{esc(o['want'])}</b>\n\n"
   )
+  description_note = ""
+  if o["description"]:
+    description_note = (
+        f"{t('ex_description_label', lang)}\n{esc(o['description'])}\n\n"
+    )
   cost_note = (
       f"Send <b>your link</b>. {EXCHANGE_COST} token will be charged.\n"
       if lang == "en" else
@@ -5869,7 +6817,7 @@ async def ex_take(callback: CallbackQuery, state: FSMContext):
   )
   await ex_show(
       callback,
-      give_txt + cost_note + t("ex_link_rule", lang),
+      give_txt + description_note + cost_note + t("ex_link_rule", lang),
       ex_kb([[(t("ex_btn_cancel", lang), "ex:cancel")]]),
   )
   await callback.answer()
@@ -5887,6 +6835,26 @@ async def ex_take_link(message: Message, state: FSMContext, bot: Bot):
   await state.clear()
   if await get_restriction(uid):
     await message.answer(t("restricted_text", lang, appeal=t("appeal", lang)))
+    return
+
+  # Проверяем: не получал ли тейкер уже эту ссылку раньше
+  import hashlib
+  link_hash = hashlib.sha256(link.strip().lower().encode()).hexdigest()
+  async with connect() as db:
+    async with db.execute(
+        "SELECT 1 FROM ex_taken_links WHERE user_id = ? AND link_hash = ?",
+        (uid, link_hash),
+    ) as cur:
+      already_has = await cur.fetchone()
+  if already_has:
+    dup_msg = (
+        "❌ Похоже эта ссылка тебе уже была выдана в прошлых обменах."
+        " Нельзя получить одинаковый контент дважды."
+        if lang == "ru" else
+        "❌ It looks like you already received this link in a previous exchange."
+        " You can't get the same content twice."
+    )
+    await message.answer(dup_msg)
     return
 
   now_ts = int(datetime.datetime.now().timestamp())
@@ -5918,21 +6886,42 @@ async def ex_take_link(message: Message, state: FSMContext, bot: Bot):
       " WHERE user_id IN (?, ?)",
       (o["owner_id"], uid),
   )
+  # Сохраняем хэши ссылок: тейкеру → хэш ссылки владельца; владельцу → хэш ссылки тейкера
+  owner_link_hash = hashlib.sha256(o["owner_link"].strip().lower().encode()).hexdigest()
+  taker_link_hash = hashlib.sha256(link.strip().lower().encode()).hexdigest()
+  async with connect() as db:
+    for _uid, _lh in ((uid, owner_link_hash), (o["owner_id"], taker_link_hash)):
+      try:
+        await db.execute(
+            "INSERT OR IGNORE INTO ex_taken_links (user_id, link_hash)"
+            " VALUES (?, ?)",
+            (_uid, _lh),
+        )
+      except Exception:
+        pass
+    await db.commit()
   report_kb = ex_kb([[(t("ex_btn_complain", lang), f"ex:confirm_rep:{offer_id}")]])
+  taker_text = t("ex_done_taker", lang, id=offer_id, give=esc(o['give']),
+                 want=esc(o['want']), owner=o['owner_id'],
+                 link=esc(o['owner_link']), n=EXCHANGE_COST)
+  if o["description"]:
+    taker_text += f"\n\n{t('ex_description_label', lang)}\n{esc(o['description'])}"
   await message.answer(
-      t("ex_done_taker", lang, id=offer_id, give=esc(o['give']),
-        want=esc(o['want']), owner=o['owner_id'],
-        link=esc(o['owner_link']), n=EXCHANGE_COST),
+      taker_text,
       reply_markup=report_kb,
       disable_web_page_preview=True,
   )
   owner_lang = await get_lang(o["owner_id"])
   owner_report_kb = ex_kb([[(t("ex_btn_complain", owner_lang), f"ex:confirm_rep:{offer_id}")]])
+  owner_text = t("ex_notif_owner", owner_lang, uid=uid, id=offer_id,
+                 give=esc(o['give']), want=esc(o['want']), link=esc(link))
+  if o["description"]:
+    owner_text += (f"\n\n{t('ex_description_label', owner_lang)}\n"
+                   f"{esc(o['description'])}")
   await safe_send(
       bot,
       o["owner_id"],
-      t("ex_notif_owner", owner_lang, uid=uid, id=offer_id,
-        give=esc(o['give']), want=esc(o['want']), link=esc(link)),
+      owner_text,
       reply_markup=owner_report_kb,
       disable_web_page_preview=True,
   )
@@ -6326,13 +7315,15 @@ async def run_top_reset(bot: Bot) -> None:
     async with db.execute(REF_TOP_SQL, (1,)) as cursor:
       ref_winner = await cursor.fetchone()
     async with db.execute(
-        "SELECT user_id FROM users WHERE COALESCE(lottery_wins, 0) > 0"
-        " ORDER BY lottery_wins DESC LIMIT 1"
+        "SELECT u.user_id FROM users u WHERE COALESCE(u.lottery_wins, 0) > 0"
+        " AND NOT EXISTS (SELECT 1 FROM top_hidden h WHERE h.user_id = u.user_id)"
+        " ORDER BY u.lottery_wins DESC LIMIT 1"
     ) as cursor:
       lot_winner = await cursor.fetchone()
     async with db.execute(
-        "SELECT user_id FROM roulette_state WHERE COALESCE(wins, 0) > 0"
-        " ORDER BY wins DESC LIMIT 1"
+        "SELECT r.user_id FROM roulette_state r WHERE COALESCE(r.wins, 0) > 0"
+        " AND NOT EXISTS (SELECT 1 FROM top_hidden h WHERE h.user_id = r.user_id)"
+        " ORDER BY r.wins DESC LIMIT 1"
     ) as cursor:
       rl_winner = await cursor.fetchone()
 
